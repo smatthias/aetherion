@@ -1,0 +1,19 @@
+# Batch 21 — Network world integration
+
+The opt-in viewer mode uses the existing first-person physics, local terrain window, building editor, per-character activity scheduler and timed external wildfire replay. It selects one of the procedural, normalized Earth or hybrid sources before constructing physics and geometry. Earth/hybrid inputs still require the local 0–100 m square coordinate domain; they are not georegistered global data. The example elevation file is explicitly synthetic. Tile residency retains the existing synchronous fixed-level nine-tile window.
+
+## Transport
+
+A road network replaces the single reference road in this mode. The initial directed journey uses a 6 m road limited to 3 m/s followed by an 18 m road limited to 4 m/s. The renderer uploads a terrain-following ribbon for each link. A scripted edit at tick 70 appends a third, 10 m link; F3 in authoring mode invokes the same append operation using the player's forward placement point. Plan replacement is staged and checks all terrain samples, static building occupancy and the existing journey before publication. Construction edits are also checked against every road link. This is a fixed-template network editor; no arbitrary node selection, deletion, traffic interaction, intersection meshing or dynamic rerouting is claimed. Manual keyboard interaction has not been verified.
+
+## Model activities
+
+The optional local HTTP mode alternates idle Ada/Ben activity requests at two-second simulation intervals (one worker, a 32768-token session budget). Each request includes the permitted destination catalogue and a bounded current temperature/rain/wind observation. Decisions use a separate revision, invalidated on building edits, and are validated against the current actor position, permissions and route when the response arrives. Capture mode waits for controlled replies to make tests reproducible; interactive mode polls without waiting inside the simulation step. Outstanding requests and the worker's token budget are not serialized; only committed activity state and global request IDs persist. The ordinary recorded-dialogue path remains separate. No genuine model inference is claimed.
+
+## Persistence and acceptance
+
+AECWv006 embeds the previous AECWv005 world and an AERTv001 transport payload plus an input identity checksum. The nested legacy vehicle is a compatibility placeholder; the transport payload is authoritative. Input identity binds the provider name and exact elevation-file bytes (or the fixed procedural configuration ID); checksums protect against accidental changes, not malicious tampering. Restore reconstructs and validates the network against restored terrain and building occupancy. The existing fire replay input checksum is preserved. Earlier modes and checkpoint formats remain unchanged.
+
+The Earth and hybrid graphical regression tests run separate processes: save at tick 150 with three road links, two active tasks, two consumed fire frames and 2 m progress into road segment 1 (zero-based); resume 90 ticks to tick 240 and compare to an uninterrupted run. Both produce byte-identical checkpoints and reject a changed elevation file. At tick 240 the vehicle has progressed 8 m into its second segment. The controlled HTTP test saves an authorized Ada activity at tick 150, resumes and rejects Ben's unauthorized visit at tick 241. It verifies the actor-specific context and weather observations.
+
+No new mandatory dependencies or upstream changes. The pinned upstream TerraFlux source checkout and alternate compiler/sanitizer matrix were not rerun locally in this batch; remote CI covers the pinned upstream configuration. No real geographic survey data, planetary exploration, general transport editor, full traffic physics, predictive wildfire propagation or native console claims.
