@@ -65,3 +65,16 @@ build/debug/aetherion_scientific 42001 > sweep.csv
 ```
 
 The editor emits a validated canonical fixture manifest to stdout; the scientific runner emits six synthetic closed-cell water-balance cases. New speech contracts support ordered text cues and interruption; reference checkpoints store explicit positions and NPC state with a corruption checksum and validated restore. Real speech, arbitrary ECS/plugin snapshots, upstream adapter transport and a graphical editor remain unimplemented. See [persistence and authoring contracts](docs/persistence-authoring-foundation.md).
+
+### Batch 07: spatial acceleration, private SDK package and integrated demo
+
+```sh
+./build/debug/aetherion_benchmark
+./build/debug/aetherion_integrated_demo
+cmake --install build/debug --prefix ./out/sdk
+cmake -S tests/sdk-consumer -B out/consumer -DCMAKE_PREFIX_PATH="$PWD/out/sdk"
+cmake --build out/consumer
+ctest --test-dir out/consumer --output-on-failure
+```
+
+The install exports `Aetherion::core` and `Aetherion::platform`, the C plugin ABI, native headers, default CLI binaries and fixture scenarios. This is a private development SDK, not a public release or a declaration of final licensing. Optional HTTP transport is intentionally excluded from the installed default SDK. The static BVH accelerates AABB overlap queries; moving objects and ray/nearest acceleration remain pending. The integrated demo uses the Null RHI and recorded dialogue, not live inference or GPU rendering. See `docs/sdk-consolidation.md` for measured results and acceptance gaps.

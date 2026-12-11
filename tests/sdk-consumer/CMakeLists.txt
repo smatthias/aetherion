@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(AetherionConsumer LANGUAGES CXX)
+find_package(Aetherion 0.9 CONFIG REQUIRED)
+add_executable(consumer main.cpp)
+target_link_libraries(consumer PRIVATE Aetherion::platform)
+enable_testing()
+add_test(NAME consumer COMMAND consumer)
