@@ -1,5 +1,5 @@
 #pragma once
-#include "engine/assets/obj.hpp"
+#include "engine/assets/indexed.hpp"
 #include <map>
 #include <set>
 #include <memory>
@@ -36,7 +36,7 @@ public:
         std::string data;std::array<char,4096> block{};while(stream.read(block.data(),static_cast<std::streamsize>(block.size()))||stream.gcount()){auto n=static_cast<size_t>(stream.gcount());if(data.size()>1048576-n)return Error::exhausted;data.append(block.data(),n);}if(stream.bad())return Error::invalid_argument;
         if(auto it=objects_.find(data);it!=objects_.end())return it->second;
         if(objects_.size()>=64||data.size()>limit_-bytes_)return Error::exhausted;
-        std::istringstream input(data);auto mesh=read_obj(input);if(!mesh)return mesh.error();auto item=std::make_shared<const std::vector<MaterialMesh>>(mesh.value());bytes_+=data.size();objects_.emplace(std::move(data),item);return item;
+        std::istringstream input(data);auto mesh=read_obj(input);if(!mesh)return mesh.error();std::vector<MaterialMesh> indexed;for(const auto& part:mesh.value()){auto cooked=index_mesh(part);if(!cooked)return cooked.error();indexed.push_back(cooked.value());}auto item=std::make_shared<const std::vector<MaterialMesh>>(std::move(indexed));bytes_+=data.size();objects_.emplace(std::move(data),item);return item;
     }
 };
 }
