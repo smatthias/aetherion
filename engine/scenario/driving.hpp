@@ -8,6 +8,12 @@ class RoadDriver {
 public:
     explicit RoadDriver(Journey journey):state_{std::move(journey),0,false}{}
     const DrivingState& state()const{return state_;}
+    Status restore(const RoadNetwork& network,double velocity,bool occupied){
+        if(!network.valid(state_.journey)||!std::isfinite(velocity)||velocity<0||(!occupied&&velocity!=0))return Error::invalid_argument;
+        const auto& j=state_.journey;const auto* road=network.road(j.route[j.segment],j.route[j.segment+1]);
+        if(velocity>std::min(j.speed,road->speed_limit)||(j.segment+2==j.route.size()&&j.distance>=transport::length(*road)&&velocity!=0))return Error::invalid_argument;
+        state_.velocity=velocity;state_.occupied=occupied;return ok();
+    }
     Status enter(const RoadNetwork& network,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& blockers,Vec3d player){
         if(state_.occupied||state_.velocity!=0||!spatial::finite(player))return Error::invalid_state;
         auto p=network.position(state_.journey,terrain);if(!p||(p.value()-player).length()>2||!clear_segment(terrain,blockers,player,p.value(),.3))return Error::invalid_argument;

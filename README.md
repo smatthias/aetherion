@@ -213,3 +213,16 @@ python3 tools/synthesize_speech.py speech.wav "Welcome to Aetherion."
 ```
 
 Configure `-DAETHERION_ESPEAK=ON` to enable real speech synthesis/PCM validation in CTest. Speech recognition and in-viewer playback remain pending. See [regional, driving and speech integration](docs/regional-driving-speech.md).
+
+### Batch 23: geographic exploration, graphical driving and local voice
+
+With NetCDF and OpenGL enabled, load a compatible user-supplied regional elevation file (local metre spawn coordinates optional):
+
+```sh
+./build-gl/aetherion_native_viewer --walk-geographic REGION.nc 200 200
+./build-gl/aetherion_native_viewer --walk-drive-world - first.aecw scenarios/fixtures/fire/replay.txt procedural -
+./build-gl/aetherion_native_viewer --walk-voice /usr/bin/espeak
+./build-gl/aetherion_native_viewer --walk-model-voice MODEL VERSION PORT /usr/bin/espeak
+```
+
+The geographic mode is terrain-only with unverified source provenance. Terrain XYZ is camera-relative; other scene geometry still needs rebasing. The driving mode uses F for entry/exit, W throttle, S brake and the v007 checkpoint envelope; movement is constrained to the authored road. Voice modes use a trusted installed eSpeak/eSpeak NG binary, asynchronous synthesis and SDL queued PCM; X interrupts. Audio queue acceptance is verified with the SDL dummy driver, not physical speakers. See [geographic, driving and voice integration](docs/geographic-driving-voice.md) for limitations and regression details.

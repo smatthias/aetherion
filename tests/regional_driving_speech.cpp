@@ -1,5 +1,5 @@
 #include "engine/scenario/regional.hpp"
-#include "engine/scenario/driving.hpp"
+#include "engine/scenario/driving_world.hpp"
 #include "adapters/speech/wav.hpp"
 #include "adapters/speech/turn_audio.hpp"
 #include "world-sources/procedural/provider.hpp"
@@ -31,6 +31,8 @@ int main(int argc,char** argv){if(argc<2)return 2;std::string_view mode=argv[1];
         interactive::RoadPlan plan{{{{1},{10,10,0}},{{2},{20,10,0}},{{3},{30,10,0}}},{{{1},{2},3},{{2},{3},2}}};
         if(!network.replace(plan,source,blockers))return 1;
         auto j=network.start({1},{3},5);if(!j)return 1;interactive::RoadDriver driver(j.value());
+        if(driver.restore(network,4,true)||driver.restore(network,1,false)||!driver.restore(network,0,false))return 1;
+        interactive::DrivingEnvelope envelope{std::string("AECWv006")+std::string(32,'x'),1,true};auto encoded=interactive::encode_driving_world(envelope);if(!encoded)return 1;auto decoded=interactive::decode_driving_world(encoded.value());if(!decoded||decoded.value().world!=envelope.world||decoded.value().velocity!=1||!decoded.value().occupied||interactive::decode_driving_world(encoded.value().substr(0,encoded.value().size()-1)))return 1;
         if(driver.enter(network,source,blockers,{50,50,.5})||!driver.enter(network,source,blockers,{10,11,.5})||driver.enter(network,source,blockers,{10,11,.5})||driver.step(network,2,0,.1))return 1;
         for(int i=0;i<50;++i)if(!driver.step(network,1,0,.1))return 1;
         if(driver.state().journey.segment!=1||driver.state().velocity>2||driver.exit(network,source,blockers,{20,11,0}))return 1;

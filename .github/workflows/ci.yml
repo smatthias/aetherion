@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-2.0-0 libgl1-mesa-dri libegl1 libcurl4-openssl-dev libjson-c-dev libnetcdf-dev pkg-config
-      - run: cmake -S . -B build-optional -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_NETCDF=ON -DAETHERION_LOCAL_HTTP=ON
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-2.0-0 libgl1-mesa-dri libegl1 libcurl4-openssl-dev libjson-c-dev libnetcdf-dev pkg-config espeak-ng
+      - run: cmake -S . -B build-optional -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_NETCDF=ON -DAETHERION_LOCAL_HTTP=ON -DAETHERION_ESPEAK=ON
       - run: cmake --build build-optional --parallel 2
       - run: ctest --test-dir build-optional --output-on-failure
   upstream-linux:
