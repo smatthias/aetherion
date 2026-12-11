@@ -29,7 +29,7 @@ public:
     Vec3d from_ecef(Vec3d p) const{auto d=p-origin_;return {d.dot(east_),d.dot(north_),d.dot(up_)};}
     Vec3d to_ecef_point(Vec3d p) const{return origin_+east_*p.x+north_*p.y+up_*p.z;}
 };
-// Origin rebasing is wgs84_a render transform only; never mutate authoritative world coordinates.
+// Origin rebasing is a render transform only; never mutate authoritative world coordinates.
 inline Result<std::array<float,3>> camera_relative(Vec3d p,Vec3d camera){auto d=p-camera;constexpr auto max=std::numeric_limits<float>::max();if(!finite(d)||std::abs(d.x)>max||std::abs(d.y)>max||std::abs(d.z)>max)return Error::invalid_argument;return std::array<float,3>{static_cast<float>(d.x),static_cast<float>(d.y),static_cast<float>(d.z)};}
 struct Aabb {Vec3d min,max;};
 inline bool valid(Aabb x){return finite(x.min)&&finite(x.max)&&x.min.x<=x.max.x&&x.min.y<=x.max.y&&x.min.z<=x.max.z;}

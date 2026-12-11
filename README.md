@@ -30,3 +30,11 @@ build/debug/aetherion_scenario scenarios/fixtures/hybrid.scenario scenarios/fixt
 ```
 
 See [terrain/provider contracts](docs/world-foundation.md). No raw NetCDF/GRIB reader, global terrain or GPU terrain renderer is claimed.
+
+## Batch 04 — world interaction reference
+
+```sh
+build/debug/aetherion_world_demo terrain.obj
+```
+
+A separate headless executable generates a procedural terrain mesh, validates a Null RHI frame, runs 120 ticks of gravity/contact, places a reference building and advances a vehicle along a spline road. Optional OBJ output is local Z-up metres. This is a CPU reference demo, not an interactive graphical viewer. See [interaction contracts and reuse review](docs/interaction-foundation.md).
