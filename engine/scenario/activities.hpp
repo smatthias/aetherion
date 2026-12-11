@@ -29,6 +29,9 @@ public:
         active_=std::move(staged);return ok();
     }
     Status schedule(cognition::Society& society,const cognition::Request& req,const cognition::Response& response,uint64_t now_ms,uint64_t tick,uint64_t duration,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& obstacles,Vec3d position,const std::map<EntityId,Vec3d>& destinations){
+        return schedule_at(society,req,response,now_ms,tick,tick,duration,terrain,obstacles,position,destinations);
+    }
+    Status schedule_at(cognition::Society& society,const cognition::Request& req,const cognition::Response& response,uint64_t now_ms,uint64_t revision,uint64_t tick,uint64_t duration,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& obstacles,Vec3d position,const std::map<EntityId,Vec3d>& destinations){
         if(now_ms>=req.deadline_ms||!duration||duration>36000||tick>std::numeric_limits<uint64_t>::max()-duration||destinations.size()>1024||response.actions.size()!=1||response.actions.front().kind!="visit"||!spatial::finite(position))return Error::invalid_argument;
         if(!active_.contains(req.identity)&&active_.size()>=limit_)return Error::exhausted;
         auto target=response.actions.front().target;auto found=destinations.find(target);
@@ -36,7 +39,7 @@ public:
         auto route=plan_route(terrain,obstacles,position,found->second);if(!route)return route.error();
         Activity a{target,route.value().back(),{},tick+duration};
         if(!a.route.restore({a.goal,route.value(),0},terrain,obstacles,position))return Error::invalid_argument;
-        auto staged=society;auto approved=staged.authorize(req,response,tick);if(!approved)return approved.error();
+        auto staged=society;auto approved=staged.authorize(req,response,revision);if(!approved)return approved.error();
         active_.insert_or_assign(req.identity,std::move(a));society=std::move(staged);return ok();
     }
     Result<Vec3d> step(cognition::Identity id,uint64_t tick,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& obstacles,Vec3d position,double speed,double dt,const std::map<EntityId,Vec3d>& destinations){
