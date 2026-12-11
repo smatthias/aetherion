@@ -149,3 +149,16 @@ The viewer patrols use a bounded obstacle-aware local route planner, and dialogu
 ### Batch 14: dynamic-state continuation and authored assets
 
 Reference simulation checkpoints (`AECWv001`) retain the independent simulation tick, player motion, one NPC navigation route, water and soil storage, and the original encounter payload. Separate-process continuation is tested against an uninterrupted 600-tick reference run. The existing viewer encounter save format is unchanged. External OBJ UVs and explicit MTL/PPM wall assets are supported in the experimental viewer (`--walk-obj-material OBJ MTL PPM`). Authored synthetic weather keyframes now drive rain and optional water updates. See [continuation and asset integration](docs/continuation-assets-weather.md) for limitations.
+
+### Multi-character world continuation and building authoring (Batch 15)
+
+The native GL viewer now has an experimental recorded-dialogue world session mode. Use a new output file on each run (existing files are never overwritten):
+
+```sh
+./build-gl/aetherion_native_viewer --walk-world - first.aecw
+./build-gl/aetherion_native_viewer --walk-world first.aecw next.aecw
+```
+
+F2 toggles editing of the existing house; arrow keys translate it in continuous horizontal coordinates, with terrain-height correction and occupancy validation. F2 exits editing. Escape exits the viewer and saves its world state. The new AECWv002 envelope includes the two NPC routes, cognition, player motion, camera heading, building location, simulation time and optional water/soil storage. Same-build scripted captures verify byte-identical continuation (120+120 versus 240 ticks). Legacy live HTTP encounter saves retain their earlier format; active inference, general ECS/plugin state, the visual dialogue overlay and atmospheric state are not serialized by this envelope.
+
+The optional `AETHERION_TERRAFLUX_ATMOSPHERE=ON` target links pinned upstream TerraFlux Physics dry periodic scalar transport with a local spatial forcing sampler. This is a prescribed-wind, single-layer temperature transport model, not atmospheric dynamics or forecast generation. See `docs/world-continuation-atmosphere-authoring.md` for limits and acceptance tests.

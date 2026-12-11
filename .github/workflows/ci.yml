@@ -23,3 +23,17 @@ jobs:
       - run: cmake -S . -B build-optional -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_NETCDF=ON -DAETHERION_LOCAL_HTTP=ON
       - run: cmake --build build-optional --parallel 2
       - run: ctest --test-dir build-optional --output-on-failure
+  upstream-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: smatthias/terraflux-physics
+          ref: 8fbe639f9530842dd9e76b59a58780200542c123
+          path: upstream-physics
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-2.0-0 libgl1-mesa-dri libegl1
+      - run: cmake -S . -B build-upstream -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_TERRAFLUX_PHYSICS_SOURCE=${{ github.workspace }}/upstream-physics -DAETHERION_TERRAFLUX_SURFACE_WATER=ON -DAETHERION_TERRAFLUX_WATER_LOSSES=ON -DAETHERION_TERRAFLUX_ATMOSPHERE=ON
+      - run: cmake --build build-upstream --parallel 2
+      - run: ctest --test-dir build-upstream --output-on-failure
