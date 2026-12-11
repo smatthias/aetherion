@@ -78,3 +78,19 @@ ctest --test-dir out/consumer --output-on-failure
 ```
 
 The install exports `Aetherion::core` and `Aetherion::platform`, the C plugin ABI, native headers, default CLI binaries and fixture scenarios. This is a private development SDK, not a public release or a declaration of final licensing. Optional HTTP transport is intentionally excluded from the installed default SDK. The static BVH accelerates AABB overlap queries; moving objects and ray/nearest acceleration remain pending. The integrated demo uses the Null RHI and recorded dialogue, not live inference or GPU rendering. See `docs/sdk-consolidation.md` for measured results and acceptance gaps.
+
+### Batch 08 — integration acceptance
+
+The optional Linux viewer renders terrain with SDL2/OpenGL. With SDL2 runtime and Mesa installed:
+
+```sh
+cmake -S . -B build-gl -DAETHERION_NATIVE_GL=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-gl --target aetherion_native_viewer
+./build-gl/aetherion_native_viewer
+# Left/right orbit, up/down zoom, Escape exits.
+SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 ./build-gl/aetherion_native_viewer --capture terrain.ppm
+```
+
+This standalone renderer is not the final RHI backend or extracted TerraFlux renderer. Optional NetCDF regional input and pinned external TerraFlux Physics infiltration can be enabled with `AETHERION_NETCDF=ON` and `AETHERION_TERRAFLUX_PHYSICS_SOURCE=/path/to/terraflux-physics` respectively. The latter checks exact upstream file hashes. See [integration details](docs/integration-acceptance.md).
+
+With `AETHERION_LOCAL_HTTP=ON`, `aetherion_live_session MODEL VERSION PORT` accepts up to 16 user turns on stdin. The local model server must already be running. No model is downloaded or bundled. A controlled HTTP fixture verifies multi-turn context; genuine inference is still an external acceptance gate.
