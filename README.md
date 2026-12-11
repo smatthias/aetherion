@@ -38,3 +38,21 @@ build/debug/aetherion_world_demo terrain.obj
 ```
 
 A separate headless executable generates a procedural terrain mesh, validates a Null RHI frame, runs 120 ticks of gravity/contact, places a reference building and advances a vehicle along a spline road. Optional OBJ output is local Z-up metres. This is a CPU reference demo, not an interactive graphical viewer. See [interaction contracts and reuse review](docs/interaction-foundation.md).
+
+## Batch 05 — environmental coupling and cognition
+
+```sh
+build/debug/aetherion_cognition_demo
+```
+
+This default demo uses recorded responses and reports `genuine=0`. Optional native localhost chat-completions transport (requires pkg-config, libcurl and json-c; Python for optional tests):
+
+```sh
+cmake -S . -B build-local-http -DAETHERION_LOCAL_HTTP=ON
+cmake --build build-local-http
+ctest --test-dir build-local-http --output-on-failure
+# Start a compatible local model server separately, then:
+build-local-http/aetherion_live_dialogue MODEL_NAME MODEL_VERSION 8080
+```
+
+The local transport fails explicitly if the server is unavailable or the reply fails validation; it does not fall back to recorded speech. No real model weights or actual TerraFlux solver integration were tested in this batch. See [environment and cognition contracts](docs/cognition-environment-foundation.md).
