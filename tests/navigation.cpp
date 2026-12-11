@@ -1,0 +1,4 @@
+#include "engine/scenario/navigation.hpp"
+#include "world-sources/procedural/provider.hpp"
+#include <iostream>
+int main(){using namespace aetherion;worldsource::Procedural flat({{0,0,20,20},1,0,0,{}});spatial::SpatialIndex obstacles;if(!obstacles.set({9},{{8,7,0},{12,13,3}}))return 1;Vec3d start{5,10,1.4},goal{15,10,1.4};if(interactive::clear_segment(flat,obstacles,start,goal))return 2;auto path=interactive::plan_route(flat,obstacles,start,goal);if(!path||path.value().size()<3)return 3;auto prior=start;for(auto p:path.value()){if(!interactive::clear_segment(flat,obstacles,prior,p))return 4;prior=p;}interactive::Navigator nav;auto pos=start;for(int i=0;i<2000;++i){auto p=nav.step(flat,obstacles,pos,goal,1.5,1.0/60);if(!p)return 5;pos=p.value();}if((pos-goal).length()>1e-6)return 6;auto bad=interactive::plan_route(flat,obstacles,start,{10,10,1.4});if(bad)return 7;std::cout<<"waypoints="<<path.value().size()<<" goal_reached=1\n";return 0;}
