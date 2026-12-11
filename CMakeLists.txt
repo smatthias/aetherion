@@ -563,3 +563,12 @@ if(AETHERION_NATIVE_GL AND AETHERION_LOCAL_HTTP AND AETHERION_ESPEAK AND AETHERI
   add_test(NAME viewer_recognized_dialogue COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/viewer_talk_http.py" "$<TARGET_FILE:aetherion_native_viewer>" "${AETHERION_ESPEAK_PROGRAM}" "${AETHERION_FFMPEG_PROGRAM}" "${AETHERION_POCKETSPHINX_MODEL}")
   set_tests_properties(viewer_recognized_dialogue PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=offscreen;SDL_AUDIODRIVER=dummy;LIBGL_ALWAYS_SOFTWARE=1" TIMEOUT 75)
 endif()
+
+if(BUILD_TESTING)
+  add_executable(aetherion_articulation_vegetation_tests tests/articulation_vegetation.cpp)
+  target_link_libraries(aetherion_articulation_vegetation_tests PRIVATE aetherion_core)
+  aetherion_warnings(aetherion_articulation_vegetation_tests)
+  foreach(case character wheels vegetation)
+    add_test(NAME integration26_${case} COMMAND aetherion_articulation_vegetation_tests ${case} "${CMAKE_CURRENT_SOURCE_DIR}/scenarios/fixtures/assets")
+  endforeach()
+endif()
