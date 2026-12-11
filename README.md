@@ -19,3 +19,14 @@ Core uses double precision, SI units, right-handed Z-up. The platform and RHI in
 ## Batch 02 — runtime and spatial foundations
 
 Run `build/debug/aetherion_scenario scenarios/fixtures/reference.scenario` (multi-config Windows: use `build/debug/Debug/aetherion_scenario.exe`). The runner executes a fixed-step headless fixture with the statically registered reference plugin. The selected world provider is metadata until the terrain/provider milestones. See [runtime contracts](docs/runtime-foundation.md) for limitations and interfaces.
+
+## Batch 03 — terrain and world sources
+
+`aetherion_scenario` now loads four CPU terrain tiles and runs the selected provider. The procedural fixture uses a seeded, continuous local heightfield. Earth and hybrid scenarios require an explicit normalized elevation file; an optional normalized weather time series may also be supplied. The checked-in elevation/weather data are synthetic GEBCO/NOAA-shaped fixtures, not agency measurements or forecasts.
+
+```sh
+build/debug/aetherion_scenario scenarios/fixtures/earth.scenario scenarios/fixtures/world/elevation.txt scenarios/fixtures/world/weather.txt
+build/debug/aetherion_scenario scenarios/fixtures/hybrid.scenario scenarios/fixtures/world/elevation.txt
+```
+
+See [terrain/provider contracts](docs/world-foundation.md). No raw NetCDF/GRIB reader, global terrain or GPU terrain renderer is claimed.

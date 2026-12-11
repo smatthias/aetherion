@@ -1,0 +1,5 @@
+AE_ELEVATION_V1 GEBCO-style-fixture 1 synthetic-test-data local-Z-up-metres 1
+0 0 1024 1024 3 3
+-100 -30 20
+-60 0 40
+-20 50 100

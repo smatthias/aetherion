@@ -1,0 +1,4 @@
+AE_WEATHER_V1 NOAA-GFS-style-fixture 1 synthetic-test-data UTC 1
+1000 2
+1000 280 2 4
+1060 286 8 10
