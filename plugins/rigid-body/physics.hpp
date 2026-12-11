@@ -16,6 +16,16 @@ public:
     const Body* get(EntityId id)const{auto i=bodies_.find(id);return i==bodies_.end()?nullptr:&i->second;}
     // Position-only checkpoint restoration; velocities intentionally reset.
     Status restore_position(EntityId id,Vec3d position){auto it=bodies_.find(id);if(it==bodies_.end())return Error::not_found;if(!spatial::finite(position))return Error::invalid_argument;auto floor=terrain_.sample(position.x,position.y);if(!floor||position.z<floor.value().elevation_m+it->second.radius-1e-9)return Error::invalid_argument;auto next=it->second;next.position=position;next.velocity={};next.grounded=position.z<=floor.value().elevation_m+next.radius+1e-9;if(!valid(next))return Error::invalid_argument;it->second=next;return ok();}
+    // Restore dynamic state only; the scenario owns body identity and material properties.
+    Status restore_motion(EntityId id,Vec3d position,Vec3d velocity,bool grounded){
+        auto it=bodies_.find(id);if(it==bodies_.end())return Error::not_found;
+        auto next=it->second;next.position=position;next.velocity=velocity;next.grounded=grounded;
+        if(!valid(next))return Error::invalid_argument;
+        auto floor=terrain_.sample(position.x,position.y);if(!floor||!std::isfinite(floor.value().elevation_m))return Error::invalid_argument;
+        const double gap=position.z-next.radius-floor.value().elevation_m;
+        if(gap< -1e-9||(grounded&&(std::abs(gap)>1e-9||velocity.z!=0)))return Error::invalid_argument;
+        it->second=next;return ok();
+    }
     Status impulse(EntityId id,Vec3d force){auto i=bodies_.find(id);if(i==bodies_.end())return Error::not_found;if(!spatial::finite(force))return Error::invalid_argument;auto velocity=i->second.velocity+force*(1/i->second.mass);if(!spatial::finite(velocity))return Error::invalid_argument;i->second.velocity=velocity;if(force.z>0)i->second.grounded=false;return ok();}
     Status jump(EntityId id,double speed){auto i=bodies_.find(id);if(i==bodies_.end())return Error::not_found;if(!i->second.grounded)return Error::invalid_state;if(!std::isfinite(speed)||speed<=0)return Error::invalid_argument;i->second.velocity.z=speed;i->second.grounded=false;return ok();}
     Status move_horizontal(EntityId id,Vec3d velocity,double limit){auto i=bodies_.find(id);if(i==bodies_.end())return Error::not_found;if(!spatial::finite(velocity)||velocity.z!=0||!std::isfinite(limit)||limit<0||velocity.length()>limit)return Error::invalid_argument;i->second.velocity.x=velocity.x;i->second.velocity.y=velocity.y;return ok();}

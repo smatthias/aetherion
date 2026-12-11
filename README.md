@@ -145,3 +145,7 @@ The optional Linux OpenGL viewer now draws a projected wall texture from a bound
 ### Batch 13 integration
 
 The viewer patrols use a bounded obstacle-aware local route planner, and dialogue is shown in a small bitmap overlay (ASCII, at most three lines). The optional water-cycle build also supports prescribed evaporation and soil drainage via a third pinned TerraFlux Physics solver: add `-DAETHERION_TERRAFLUX_WATER_LOSSES=ON` to the existing pinned source / surface-water configuration. See [integration notes](docs/navigation-dialogue-water-cycle.md) for limitations and the conservation fixture. Default tests: 94; combined optional tests: 110.
+
+### Batch 14: dynamic-state continuation and authored assets
+
+Reference simulation checkpoints (`AECWv001`) retain the independent simulation tick, player motion, one NPC navigation route, water and soil storage, and the original encounter payload. Separate-process continuation is tested against an uninterrupted 600-tick reference run. The existing viewer encounter save format is unchanged. External OBJ UVs and explicit MTL/PPM wall assets are supported in the experimental viewer (`--walk-obj-material OBJ MTL PPM`). Authored synthetic weather keyframes now drive rain and optional water updates. See [continuation and asset integration](docs/continuation-assets-weather.md) for limitations.
