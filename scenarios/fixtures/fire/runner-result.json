@@ -1,0 +1,12 @@
+{
+  "contract_version": "terraflux.compute/v3",
+  "engine": "cpp-native-v1",
+  "deterministic": true,
+  "grid_key": "synthetic-replay-fixture",
+  "frames": [
+    {"step": 0, "active_cells": [[1,0]], "burned_cells": [[0,0],[1,0]], "active_count": 1, "burned_count": 2},
+    {"step": 1, "active_cells": [[1,1]], "burned_cells": [[0,0],[1,0],[1,1]], "active_count": 1, "burned_count": 3},
+    {"step": 2, "active_cells": [], "burned_cells": [[0,0],[1,0],[1,1]], "active_count": 0, "burned_count": 3}
+  ],
+  "metrics": {"burned_cells": 3, "completed_steps": 3}
+}

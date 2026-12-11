@@ -23,7 +23,7 @@ endif()
 message(STATUS "Graphical world continuation: byte-identical checkpoint at tick 240 (${full_hash})")
 
 foreach(output IN ITEMS part_out resumed_out full_out)
-  if(NOT "${${output}}" MATCHES "additional_buildings=1" OR NOT "${${output}}" MATCHES "atmospheric_cells=${EXPECTED_ATMOSPHERE_CELLS}([^0-9]|$)")
+  if(NOT "${${output}}" MATCHES "additional_buildings=1" OR NOT "${${output}}" MATCHES "rotated_buildings=1([^0-9]|$)" OR NOT "${${output}}" MATCHES "atmospheric_cells=${EXPECTED_ATMOSPHERE_CELLS}([^0-9]|$)")
     message(FATAL_ERROR "missing persisted building or atmospheric field: ${${output}}")
   endif()
 endforeach()

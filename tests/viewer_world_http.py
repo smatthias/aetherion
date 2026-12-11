@@ -29,7 +29,7 @@ with http.server.HTTPServer(('127.0.0.1',0),Handler) as server, tempfile.Tempora
             args = [sys.argv[1], '--world-model-capture', str(root/'world.ppm'), previous, str(output), str(steps), 'fixture', '1', str(server.server_port)]
             result = subprocess.run(args,text=True,capture_output=True,timeout=25)
             assert result.returncode == 0 and 'Ada [local-http]: Persistent world reply' in result.stdout, result
-            assert output.read_bytes().startswith(b'AECWv003'), result
+            assert output.read_bytes().startswith(b'AECWv004'), result
             assert 'additional_buildings=1' in result.stdout, result
             return result.stdout
         first, second = root/'first.aecw', root/'second.aecw'

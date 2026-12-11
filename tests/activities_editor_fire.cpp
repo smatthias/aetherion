@@ -1,6 +1,7 @@
-#include "adapters/terraflux-engine/fire_replay.hpp"
+#include "adapters/terraflux-engine/fire_import.hpp"
+#include "engine/assets/burn_mesh.hpp"
 #include "engine/scenario/construction_history.hpp"
-#include "engine/scenario/activities.hpp"
+#include "engine/scenario/activity_checkpoint.hpp"
 #include "world-sources/procedural/provider.hpp"
 #include <iostream>
 namespace {
@@ -20,10 +21,23 @@ int fire(){
 }
 int fire_invalid(){
     using environment::FireReplay;
-    if(FireReplay::create(2,2,0,{{{1},{0,1}},{{2},{0,2}}})||FireReplay::create(2,2,0,{{{1,1},{0,1}}})||FireReplay::create(2,2,0,{{{4},{0,4}}})||FireReplay::create(2,2,0,{{{2},{0,1}}})||FireReplay::create(2,2,0,{{{},{0}},{{1},{0,1}}}))return 1;
+    const std::vector<std::vector<environment::BurnFrame>> invalid{
+        {{{1},{0,1}},{{2},{0,2}}}, {{{1,1},{0,1}}}, {{{4},{0,4}}},
+        {{{2},{0,1}}}, {{{},{0}},{{1},{0,1}}}};
+    for(const auto& frames:invalid){const auto candidate=FireReplay::create(2,2,0,frames);if(candidate)return 1;}
     worldsource::Procedural flat({{0,0,20,20},1,0,0,{}});auto f=environment::rasterize(flat,2,2,1).value();
     auto r=FireReplay::create(2,2,0,{{{1},{0,1}},{{2},{0,1,2}}}).value();size_t cursor=1;if(r.apply(f,cursor)||cursor!=1)return 2;
     cursor=0;f.cells[1].fuel_kg_m2=0;if(r.apply(f,cursor)||cursor||f.cells[0].fuel_kg_m2!=1||f.cells[0].burned_kg_m2!=0)return 3;
+    return 0;
+}
+int fire_import(){
+    const std::string input="AE_FIRE_V1 3 2 0 3\n1 1 2 0 1\n1 4 3 0 1 4\n0 3 0 1 4\n";
+    auto imported=environment::read_fire_replay(input);if(!imported)return 1;
+    worldsource::Procedural flat({{0,0,20,20},1,0,0,{}});auto f=environment::rasterize(flat,3,2,2).value();size_t cursor=0;
+    for(size_t i=0;i<imported.value().size();++i)if(!imported.value().apply(f,cursor))return 2;
+    auto mesh=assets::burn_mesh(flat,f);if(!mesh||mesh.value().vertices.size()!=12||mesh.value().indices.size()!=18||!assets::validate(mesh.value()))return 3;
+    const std::vector<std::string> invalid{input+"extra","AE_FIRE_V1 3 2 0 1 1 -1 2 0 1","AE_FIRE_V1 513 2 0 1","AE_FIRE_V1 3 2 0 1 1 1 2 0","AE_FIRE_V1 3 2 0 1 2 1 1 2 0 1"};
+    for(const auto& text:invalid){auto result=environment::read_fire_replay(text);if(result)return 4;}
     return 0;
 }
 int construction_history(){
@@ -49,6 +63,13 @@ int activities(){
     if(activities.schedule(society,request,response,1000,10,2000,flat,obstacles,pos,places)||activities.schedule(society,request,response,0,11,2000,flat,obstacles,pos,places))return 4;
     if(!activities.schedule(society,request,response,0,10,2000,flat,obstacles,pos,places)||activities.get(ben)||activities.schedule(society,request,response,0,10,2000,flat,obstacles,pos,places))return 5;
     const auto waypoints=activities.get(ada)->route.checkpoint().path.size();uint64_t tick=10;
+    for(;tick<50;++tick){auto next=activities.step(ada,tick,flat,obstacles,pos,1.5,1.0/60,places);if(!next)return 10;pos=next.value();}
+    auto encoded=interactive::encode_activities(activities.checkpoint());if(!encoded)return 15;auto decoded=interactive::decode_activities(encoded.value());if(!decoded||interactive::encode_activities(decoded.value()).value()!=encoded.value())return 16;auto corrupt=encoded.value();corrupt.back()^=1;if(interactive::decode_activities(corrupt))return 17;auto state=decoded.value();interactive::Activities resumed;const std::map<cognition::Identity,Vec3d> positions{{ada,pos}};
+    if(!resumed.restore(state,society,tick,flat,obstacles,positions,places))return 11;
+    auto invalid=state;invalid.at(ada).destination={21};if(resumed.restore(invalid,society,tick,flat,obstacles,positions,places)||!resumed.get(ada))return 12;
+    auto original_pos=pos;
+    for(uint64_t t=tick;t<2010&&resumed.get(ada);++t){auto next=resumed.step(ada,t,flat,obstacles,original_pos,1.5,1.0/60,places);if(!next)return 13;original_pos=next.value();}
+    if(resumed.get(ada)||(original_pos-places.at({20})).length()>1e-8)return 14;
     for(;tick<2010&&activities.get(ada);++tick){auto next=activities.step(ada,tick,flat,obstacles,pos,1.5,1.0/60,places);if(!next)return 6;pos=next.value();}
     if((pos-places.at({20})).length()>1e-8||activities.get(ada))return 7;
     request=society.context(ada,2,tick,1000,64,32).value();response.id=2;response.revision=tick;
@@ -57,4 +78,4 @@ int activities(){
     std::cout<<"activity_waypoints="<<waypoints<<" arrival_tick="<<tick<<" duplicate_rejected=1 expired=1\n";return 0;
 }
 }
-int main(int argc,char** argv){if(argc!=2)return 99;std::string mode=argv[1];if(mode=="fire")return fire();if(mode=="fire_invalid")return fire_invalid();if(mode=="construction")return construction_history();if(mode=="activities")return activities();return 98;}
+int main(int argc,char** argv){if(argc!=2)return 99;std::string mode=argv[1];if(mode=="fire")return fire();if(mode=="fire_invalid")return fire_invalid();if(mode=="fire_import")return fire_import();if(mode=="construction")return construction_history();if(mode=="activities")return activities();return 98;}

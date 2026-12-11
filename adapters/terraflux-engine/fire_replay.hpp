@@ -32,6 +32,8 @@ public:
         FireReplay replay;replay.nx_=nx;replay.ny_=ny;replay.ignition_=ignition;replay.frames_=std::move(frames);return replay;
     }
     size_t size()const{return frames_.size();}
+    unsigned nx()const{return nx_;}
+    unsigned ny()const{return ny_;}
     // Coarse fuel bookkeeping: a newly burned cell consumes its remaining
     // fuel completely. This is explicitly NOT upstream kg/m² prediction.
     // The explicit cursor advances only after successful publication. Field
