@@ -1,0 +1,28 @@
+# Core roadmap — v0.9 Alpha
+
+Weights are from the architecture baseline; separate life, reality bridge, cognitive and console workstreams are not included in this denominator.
+
+| ID | Deliverable | Weight |
+| --- | --- | ---: |
+| M01 | Repo, CMake, ADRs, license/provenance audit and CI | 3% |
+| M02 | Core types, math, memory, logging, errors; unit tests | 3% |
+| M03 | Platform/RHI contracts, desktop/headless/PS/Xbox mock profiles | 4% |
+| M04 | Plugin SDK, dependency resolver, lifecycle and test plugin | 5% |
+| M05 | ECS, jobs, events, clocks, scenario manifest and runner | 5% |
+| M06 | Coordinate frames, spatial queries, precision tests | 4% |
+| M07 | Adaptive terrain, streaming, residency and seam tests | 7% |
+| M08 | Earth provider, GEBCO/NOAA ingestion and provenance | 6% |
+| M09 | Generated world provider, seed/constraints and hybrid layers | 6% |
+| M10 | Extract renderer, cooked assets, scene and profiling | 5% |
+| M11 | Rigid bodies, character movement, navigation and roads | 5% |
+| M12 | Construction, city, vehicles and transport reuse | 5% |
+| M13 | TerraFlux Physics and wildfire coupling; parity checks | 5% |
+| M14 | Model SDK, local inference, context/action validation | 7% |
+| M15 | NPC perception, memory, goals, dialogue and social simulation | 7% |
+| M16 | Speech, interruption, animation and inference scheduling | 4% |
+| M17 | Local snapshots, replay, Matrix DB and Terratec adapters | 5% |
+| M18 | Scenario editor, world authoring and scientific batch runner | 5% |
+| M19 | Optimization, explicit graphics backend, portability tests | 5% |
+| M20 | Public SDK/package release and end-to-end verification | 4% |
+
+Batch 01: local GCC Debug, Clang Release and Clang ASan/UBSan Debug each passed 8/8 CTest checks. Windows CI and component-level provenance remain unverified. M03 mock profiles do not establish native console compatibility. Next batch: M04–M06. M14/M15 interface prototypes should start after M04/M05 stabilize, as specified by the baseline.

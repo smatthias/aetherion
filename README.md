@@ -1,0 +1,17 @@
+# Aetherion — OpenWorld Scenario Engine
+
+Independent native C++20 engine. The [v0.9 Alpha baseline](docs/design/openworld-engine-design-v0.9-alpha.md) governs development. This repository is not an RCS submission. No database, model runtime, graphics stack or third-party library is required by the foundation.
+
+## Build and test
+
+Requires CMake 3.20+ and a C++20 compiler.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+Run `build/debug/aetherion_probe headless` (on multi-config Windows: `build/debug/Debug/aetherion_probe.exe headless`). Profiles: linux, windows, headless, ps4, ps5, xbox-one, xbox-series-s, xbox-series-x. All profiles are synthetic; the probe uses the host clock/thread discovery and Null RHI, not a native console or GPU backend. This is a foundation probe, not the M05 scenario runner.
+
+Core uses double precision, SI units, right-handed Z-up. The platform and RHI interfaces are internal C++ contracts; the versioned C plugin ABI is M04. Unsupported services return explicit errors. See [decisions](docs/ADRs/initial.md) and [reuse audit](adapters/README.md).
