@@ -15,3 +15,7 @@ ctest --preset debug
 Run `build/debug/aetherion_probe headless` (on multi-config Windows: `build/debug/Debug/aetherion_probe.exe headless`). Profiles: linux, windows, headless, ps4, ps5, xbox-one, xbox-series-s, xbox-series-x. All profiles are synthetic; the probe uses the host clock/thread discovery and Null RHI, not a native console or GPU backend. This is a foundation probe, not the M05 scenario runner.
 
 Core uses double precision, SI units, right-handed Z-up. The platform and RHI interfaces are internal C++ contracts; the versioned C plugin ABI is M04. Unsupported services return explicit errors. See [decisions](docs/ADRs/initial.md) and [reuse audit](adapters/README.md).
+
+## Batch 02 — runtime and spatial foundations
+
+Run `build/debug/aetherion_scenario scenarios/fixtures/reference.scenario` (multi-config Windows: use `build/debug/Debug/aetherion_scenario.exe`). The runner executes a fixed-step headless fixture with the statically registered reference plugin. The selected world provider is metadata until the terrain/provider milestones. See [runtime contracts](docs/runtime-foundation.md) for limitations and interfaces.
