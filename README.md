@@ -103,3 +103,18 @@ SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 ./build-gl/aetherion_native_vi
 ```
 
 WASD moves, left/right turns, Space jumps, E starts a proximity-checked **recorded** NPC interaction in the terminal, Escape exits. The scripted capture tests movement, tile replacement, building/NPC marker rendering and an in-memory dialogue checkpoint restore. Optional pinned TerraFlux surface-water routing is enabled with `AETHERION_TERRAFLUX_SURFACE_WATER=ON` and the existing external source path. See [integration round 02](docs/interactive-integration.md) for precise limitations and the upstream pin.
+
+### Integration batch 10: incremental rendering, coupled water, persistent dialogue
+
+The experimental OpenGL viewer retains one RAII vertex/index buffer pair and VAO per terrain tile. A one-tile horizontal boundary crossing uploads three new tiles, retains six, and retires three; the primitive building/NPC buffer is independent. CPU tile generation is still synchronous and the standalone viewer is not a general RHI implementation. Imported assets and upstream renderer extraction remain pending.
+
+When both pinned TerraFlux Physics water solvers are enabled, `adapters/terraflux-physics/coupled_water.hpp` provides a transactional rainfall → infiltration → closed-boundary routing step. Rainfall is applied exactly once, soil and surface states commit together, and total volume is checked. This is not a validated hydrodynamic model or weather visualization.
+
+With `AETHERION_LOCAL_HTTP=ON`, a dialogue session can persist between separate process invocations:
+
+```sh
+printf 'My name is Pat\n' | ./build-local-http/aetherion_live_session MODEL VERSION 8080 --checkpoint - first.aecp
+printf 'Do you remember me?\n' | ./build-local-http/aetherion_live_session MODEL VERSION 8080 --checkpoint first.aecp second.aecp
+```
+
+Checkpoint outputs must be new paths; inputs are trusted local plaintext files. Positions, memory and committed request IDs are restored; pending requests and full physics state are not persisted. The CLI uses fixed spatial participants and does not yet connect genuine model dialogue or autonomous navigation to the graphical viewer. Actual model weights are not part of the controlled HTTP tests.

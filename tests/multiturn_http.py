@@ -4,6 +4,8 @@ import json
 import subprocess
 import sys
 import threading
+import tempfile
+from pathlib import Path
 
 class Handler(http.server.BaseHTTPRequestHandler):
     calls = 0
@@ -28,8 +30,18 @@ with http.server.HTTPServer(('127.0.0.1',0),Handler) as server:
     thread=threading.Thread(target=server.serve_forever,daemon=True)
     thread.start()
     try:
-        result=subprocess.run([sys.argv[1],'fixture','1',str(server.server_port)],input='My name is Pat\nDo you remember me\n',text=True,capture_output=True,timeout=20)
-        assert result.returncode==0 and 'speech=Hello Pat memories=2' in result.stdout and 'speech=Yes, Pat memories=4' in result.stdout and Handler.calls==2, result
+        cmd=[sys.argv[1],'fixture','1',str(server.server_port)]
+        if len(sys.argv)>2 and sys.argv[2]=='resume':
+            with tempfile.TemporaryDirectory() as temp:
+                first=str(Path(temp)/'first.aecp')
+                second=str(Path(temp)/'second.aecp')
+                result=subprocess.run(cmd+['--checkpoint','-',first],input='My name is Pat\n',text=True,capture_output=True,timeout=20)
+                assert result.returncode==0 and 'speech=Hello Pat memories=2' in result.stdout and Path(first).is_file(), result
+                result=subprocess.run(cmd+['--checkpoint',first,second],input='Do you remember me\n',text=True,capture_output=True,timeout=20)
+                assert result.returncode==0 and 'speech=Yes, Pat memories=4' in result.stdout and Path(second).is_file() and Handler.calls==2, result
+        else:
+            result=subprocess.run(cmd,input='My name is Pat\nDo you remember me\n',text=True,capture_output=True,timeout=20)
+            assert result.returncode==0 and 'speech=Hello Pat memories=2' in result.stdout and 'speech=Yes, Pat memories=4' in result.stdout and Handler.calls==2, result
     finally:
         server.shutdown()
         thread.join()
