@@ -8,23 +8,27 @@ namespace aetherion::interactive {
 // Fixed-level 3x3 neighbourhood. Stage changes so an I/O failure retains the old window.
 class TerrainWindow {
     const worldsource::IWorldSource& source_; unsigned level_;
-    std::unique_ptr<worldsource::Streamer> stream_;
+    std::map<worldsource::TileId,std::shared_ptr<const worldsource::Tile>> resident_;
+    size_t loaded_{}, reused_{};
     std::set<worldsource::TileId> active_;
 public:
-    TerrainWindow(const worldsource::IWorldSource& source,unsigned level):source_(source),level_(level),stream_(std::make_unique<worldsource::Streamer>(source,18,18)){}
+    TerrainWindow(const worldsource::IWorldSource& source,unsigned level):source_(source),level_(level){}
     const auto& active()const{return active_;}
-    auto lease(worldsource::TileId id)const{return stream_->lease(id);}
+    size_t loaded()const{return loaded_;}
+    size_t reused()const{return reused_;}
+    Result<std::shared_ptr<const worldsource::Tile>> lease(worldsource::TileId id)const{auto i=resident_.find(id);if(i==resident_.end())return Error::not_found;return i->second;}
     Result<bool> update(Vec3d point){auto rect=source_.extent();if(!rect.valid()||!spatial::finite(point)||!rect.contains(point.x,point.y)||level_>20)return Error::invalid_argument;
         auto count=1u<<level_;auto index=[count](double v,double lo,double hi){return std::min(count-1,static_cast<unsigned>((v-lo)/(hi-lo)*count));};
         auto cx=index(point.x,rect.x0,rect.x1),cy=index(point.y,rect.y0,rect.y1);std::set<worldsource::TileId> desired;
         for(unsigned y=cy?cy-1:0;y<=std::min(count-1,cy+1);++y)for(unsigned x=cx?cx-1:0;x<=std::min(count-1,cx+1);++x)desired.insert({level_,x,y});
         if(desired==active_)return false;
-        // Construct a replacement from the source; old leases remain valid. No asynchronous I/O or incremental GPU uploads yet.
-        auto next=std::make_unique<worldsource::Streamer>(source_,9,9);
-        for(auto id:desired)if(!next->request(id))return Error::exhausted;
-        for(size_t i=0;i<desired.size();++i){auto s=next->pump_one();if(!s)return s.error();}
-        for(auto id:desired)if(!next->activate(id,true,true))return Error::invalid_state;
-        stream_=std::move(next);active_=std::move(desired);return true;
+        // Reuse immutable overlapping tiles; stage new loads before publication.
+        // External leases can outlive eviction and are not counted as resident entries.
+        std::map<worldsource::TileId,std::shared_ptr<const worldsource::Tile>> next;
+        size_t loaded=0,reused=0;
+        for(auto id:desired){auto old=resident_.find(id);if(old!=resident_.end()){next.emplace(id,old->second);++reused;continue;}
+            auto tile=worldsource::load(source_,id);if(!tile)return tile.error();next.emplace(id,std::make_shared<const worldsource::Tile>(tile.value()));++loaded;}
+        resident_.swap(next);active_=std::move(desired);loaded_+=loaded;reused_+=reused;return true;
     }
 };
 inline bool visible(Vec3d observer,Vec3d target,double range,const spatial::SpatialIndex& obstacles){auto d=target-observer;double distance=d.length();if(!spatial::finite(observer)||!spatial::finite(target)||!std::isfinite(range)||range<=0||!std::isfinite(distance)||distance>range)return false;if(distance==0)return true;auto hit=obstacles.ray(observer,d,distance);return hit&&!hit.value();}

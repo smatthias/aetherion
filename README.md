@@ -196,3 +196,20 @@ The reference road-network integration supports validated whole-plan replacement
 `aetherion_native_viewer --walk-world-network - first.aecw scenarios/fixtures/fire/replay.txt earth scenarios/fixtures/world/local-earth.txt` starts a first-person Earth terrain world with connected roads, NPC activities and timed wildfire playback. Replace `earth` with `hybrid` for the blended provider, or use `procedural -` instead of an elevation file. Resume by replacing `- first.aecw` with `first.aecw next.aecw`. The `AECWv006` envelope binds the world and transport state to the exact provider input. Same-build continuation is verified; the terrain fixture is synthetic and constrained to the existing 100 m square village layout.
 
 In F2 authoring mode, F3 appends a directed road from the last network node to a position six metres ahead of the player if the new plan passes terrain and building checks. Existing vehicle journeys are preserved; the new road is not automatically added to a journey. With `AETHERION_LOCAL_HTTP=ON`, use `--walk-world-network-model` with the same arguments followed by `MODEL VERSION PORT` for bounded background NPC visit decisions. Only controlled loopback HTTP responses have been tested. See [Batch 21 integration notes](docs/network-world-integration.md).
+
+### Batch 22: regional exploration and communication foundations
+
+Explore a configurable procedural region (size in metres):
+
+```sh
+./build-gl/aetherion_native_viewer --walk-regional 10240
+./build-gl/aetherion_native_viewer --regional-capture regional.ppm 10240
+```
+
+Walk terrain retains overlapping CPU and GPU tiles and uses camera-relative tile XY offsets. The regional reference is not real Earth data; only the local terrain window is resident. The road-bound driving API is tested independently of graphical controls. For optional local speech synthesis with installed eSpeak/eSpeak NG:
+
+```sh
+python3 tools/synthesize_speech.py speech.wav "Welcome to Aetherion."
+```
+
+Configure `-DAETHERION_ESPEAK=ON` to enable real speech synthesis/PCM validation in CTest. Speech recognition and in-viewer playback remain pending. See [regional, driving and speech integration](docs/regional-driving-speech.md).
