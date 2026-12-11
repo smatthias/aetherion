@@ -94,3 +94,12 @@ SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 ./build-gl/aetherion_native_vi
 This standalone renderer is not the final RHI backend or extracted TerraFlux renderer. Optional NetCDF regional input and pinned external TerraFlux Physics infiltration can be enabled with `AETHERION_NETCDF=ON` and `AETHERION_TERRAFLUX_PHYSICS_SOURCE=/path/to/terraflux-physics` respectively. The latter checks exact upstream file hashes. See [integration details](docs/integration-acceptance.md).
 
 With `AETHERION_LOCAL_HTTP=ON`, `aetherion_live_session MODEL VERSION PORT` accepts up to 16 user turns on stdin. The local model server must already be running. No model is downloaded or bundled. A controlled HTTP fixture verifies multi-turn context; genuine inference is still an external acceptance gate.
+
+### Batch 09 — first-person world integration
+
+```sh
+./build-gl/aetherion_native_viewer --walk
+SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 ./build-gl/aetherion_native_viewer --walk-capture walk.ppm
+```
+
+WASD moves, left/right turns, Space jumps, E starts a proximity-checked **recorded** NPC interaction in the terminal, Escape exits. The scripted capture tests movement, tile replacement, building/NPC marker rendering and an in-memory dialogue checkpoint restore. Optional pinned TerraFlux surface-water routing is enabled with `AETHERION_TERRAFLUX_SURFACE_WATER=ON` and the existing external source path. See [integration round 02](docs/interactive-integration.md) for precise limitations and the upstream pin.
