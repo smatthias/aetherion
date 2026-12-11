@@ -9,12 +9,13 @@ struct Sdl {
 };
 }
 int main(int argc,char** argv){using namespace aetherion;using namespace speech;try{
-    if(argc==3&&std::string_view(argv[1])=="capture"){
+    if(argc==3&&(std::string_view(argv[1])=="capture"||std::string_view(argv[1])=="capture-partial")){
+        const bool partial=std::string_view(argv[1])=="capture-partial";
         Sdl s;CaptureApi api{s.get<decltype(CaptureApi::init)>("SDL_InitSubSystem"),s.get<decltype(CaptureApi::quit)>("SDL_QuitSubSystem"),s.get<decltype(CaptureApi::open)>("SDL_OpenAudioDevice"),s.get<decltype(CaptureApi::close)>("SDL_CloseAudioDevice"),s.get<decltype(CaptureApi::pause)>("SDL_PauseAudioDevice"),s.get<decltype(CaptureApi::clear)>("SDL_ClearQueuedAudio"),s.get<decltype(CaptureApi::queued)>("SDL_GetQueuedAudioSize"),s.get<decltype(CaptureApi::dequeue)>("SDL_DequeueAudio")};
-        Microphone mic(api);if(!mic.begin(1))return 1;auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);bool complete=false;
-        while(std::chrono::steady_clock::now()<deadline){auto p=mic.pump();if(!p)return 1;if(p.value()){complete=true;break;}std::this_thread::sleep_for(std::chrono::milliseconds(5));}
+        Microphone mic(api);if(!mic.begin(1))return 1;auto started=std::chrono::steady_clock::now();auto deadline=started+std::chrono::seconds(3);bool complete=false;
+        while(std::chrono::steady_clock::now()<deadline){auto p=mic.pump();if(!p)return 1;if(p.value()||(partial&&std::chrono::steady_clock::now()-started>=std::chrono::milliseconds(400))){complete=true;break;}std::this_thread::sleep_for(std::chrono::milliseconds(5));}
         if(!complete)return 1;
-        auto audio=mic.finish();if(!audio||audio.value().mono.size()!=16000)return 1;auto wav=write_wav(audio.value());if(!wav)return 1;
+        auto audio=partial?mic.finish_partial():mic.finish();if(!audio||(partial?(audio.value().mono.size()<1600||audio.value().mono.size()>=16000):audio.value().mono.size()!=16000))return 1;auto wav=write_wav(audio.value());if(!wav)return 1;
         std::ofstream out(argv[2],std::ios::binary);out.write(wav.value().data(),static_cast<std::streamsize>(wav.value().size()));std::cout<<"capture_samples="<<audio.value().mono.size()<<'\n';return out?0:1;
     }
     if(argc==5&&std::string_view(argv[1])=="recognize"){

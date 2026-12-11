@@ -29,6 +29,7 @@ public:
         return received_==limit_;
     }
     Result<Audio> finish(){if(!device_||received_!=limit_)return Error::invalid_state;api_.pause(device_,1);api_.clear(device_);api_.close(device_);device_=0;api_.quit(0x10);initialized_=false;return buffer_.finish();}
+    Result<Audio> finish_partial(){if(!device_||received_<1600){cancel();return Error::invalid_argument;}api_.pause(device_,1);api_.clear(device_);api_.close(device_);device_=0;api_.quit(0x10);initialized_=false;return buffer_.finish();}
     void cancel(){if(device_){api_.pause(device_,1);api_.clear(device_);api_.close(device_);device_=0;}if(initialized_){api_.quit(0x10);initialized_=false;}buffer_.cancel();}
 };
 // Optional FFmpeg/PocketSphinx adapter. Paths are explicit trusted local configuration,

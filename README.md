@@ -230,3 +230,12 @@ The geographic mode is terrain-only with unverified source provenance. Terrain X
 ### Batch 24 — Indexed meshes, free vehicles and recognition
 
 The native OBJ cache now retains indexed geometry without welding hard-normal or UV seams. A bounded reusable mesh catalogue exposes camera-relative CPU instance transforms. A separate terrain-following free-driving reference supports steering, reverse and staged fleet updates with its own `AEFVv001` checkpoint. Existing graphical driving remains road-constrained. The optional Linux `aetherion_local_capture` executable records one second of PCM16 on explicit request or recognizes a supplied WAV using local FFmpeg/PocketSphinx. Enable `AETHERION_POCKETSPHINX` with native GL/eSpeak/testing for the optional local recognition-path test. No physical microphone or recognition accuracy validation is implied. See [Batch 24 design and tests](docs/mesh-vehicle-recognition.md). Distant LOD is deferred until the real mesh pipeline is established.
+
+### Batch 25 — Graphical free fleet and voice input
+
+```sh
+./build-gl/aetherion_native_viewer --walk-free-world - first.aecw scenarios/fixtures/fire/replay.txt procedural - scenarios/fixtures/assets
+./build-gl/aetherion_native_viewer --walk-model-talk MODEL VERSION PORT /usr/bin/ffmpeg /usr/share/pocketsphinx/model/en-us /usr/bin/espeak
+```
+
+The opt-in free-world mode renders original reference vehicle, character and vegetation OBJ meshes and persists two off-road vehicles and driver occupancy in `AECWv008`. F enters/exits, W/S forward/reverse throttle, A/D steering, Space brake; the occupied vehicle uses a chase camera. The separate voice mode accepts explicit V push-to-talk (up to three seconds), sends the validated recognition transcript through the existing nearby NPC dialogue path, and synthesizes the response. X interrupts. Actual recognition-to-HTTP-to-SDL playback is verified using a generated audio file, a controlled HTTP endpoint and dummy audio device; recognition accuracy and physical devices remain unverified. See [graphical fleet, voice and assets](docs/graphical-fleet-voice-assets.md). LOD remains deferred.

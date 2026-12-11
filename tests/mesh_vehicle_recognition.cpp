@@ -1,5 +1,5 @@
 #include "engine/assets/indexed.hpp"
-#include "engine/scenario/free_driving.hpp"
+#include "engine/scenario/free_world.hpp"
 #include "adapters/speech/recognition.hpp"
 #include "world-sources/procedural/provider.hpp"
 #include <iostream>
@@ -30,6 +30,20 @@ int vehicle_test(){
     std::vector<interactive::FreeVehicle> collision{{{1},{40,40,.6},0,12},{{2},{43,40,.6},spatial::pi,12}};if(interactive::fleet_step(collision,{{1,0,0},{1,0,0}},.05,source,clear))return 1;
     std::cout<<"steering_yaw="<<v.yaw<<" reverse_speed="<<fleet[1].speed<<" fleet_resume_identical=1 collision_rejected=1\n";return 0;
 }
+int world_fleet_test(){
+    worldsource::Procedural source({{0,0,100,100},1,0,0,{}});spatial::SpatialIndex clear;
+    std::vector<interactive::FreeVehicle> fleet{{{300},{20,20,.6},0,0},{{301},{50,50,.6},0,0}};
+    interactive::FreeWorld state{"AECWv006"+std::string(32,'x'),fleet,{300},123};auto encoded=interactive::encode_free_world(state);if(!encoded)return 1;
+    auto decoded=interactive::decode_free_world(encoded.value(),123);if(!decoded||decoded.value().seat.value!=300||decoded.value().fleet.size()!=2||interactive::decode_free_world(encoded.value(),124))return 1;
+    auto again=interactive::encode_free_world(decoded.value());if(!again||again.value()!=encoded.value())return 1;
+    auto corrupt=encoded.value();corrupt[20]^=1;if(interactive::decode_free_world(corrupt,123))return 1;
+    state.seat={999};if(interactive::encode_free_world(state))return 1;
+    auto exit=interactive::fleet_exit(fleet.front(),source,clear);if(!exit||std::abs(exit.value().y-21.8)>1e-8||!interactive::fleet_valid(fleet,source,clear))return 1;
+    fleet.front().speed=1;if(interactive::fleet_exit(fleet.front(),source,clear))return 1;
+    fleet.front().speed=0;spatial::SpatialIndex wall;if(!wall.set({9},{{19,21.5,0},{21,22.5,2}})||interactive::fleet_exit(fleet.front(),source,wall))return 1;
+    fleet[1].position=fleet[0].position;if(interactive::fleet_valid(fleet,source,clear))return 1;
+    std::cout<<"fleet_world_checksum=1 seat_validation=1 safe_exit=1\n";return 0;
+}
 class FixtureRecognizer final:public speech::IRecognizer {public:Result<std::string> transcribe(const speech::Audio&)override{return std::string("hello village");}};
 int recognition_test(){
     speech::CaptureBuffer buffer;if(!buffer.begin(16000,1)||buffer.append(std::vector<int16_t>(16001,0))||!buffer.append({1,2,3}))return 1;auto audio=buffer.finish();if(!audio||audio.value().mono.size()!=3)return 1;
@@ -42,4 +56,4 @@ int recognition_test(){
     std::cout<<"capture_samples=3 cancelled=1 transcript=hello village expired=1\n";return 0;
 }
 }
-int main(int argc,char** argv){if(argc!=2)return 2;std::string_view mode=argv[1];if(mode=="mesh")return mesh_test();if(mode=="vehicle")return vehicle_test();if(mode=="recognition")return recognition_test();return 2;}
+int main(int argc,char** argv){if(argc!=2)return 2;std::string_view mode=argv[1];if(mode=="mesh")return mesh_test();if(mode=="vehicle")return vehicle_test();if(mode=="recognition")return recognition_test();if(mode=="world_fleet")return world_fleet_test();return 2;}
