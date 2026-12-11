@@ -118,3 +118,22 @@ printf 'Do you remember me?\n' | ./build-local-http/aetherion_live_session MODEL
 ```
 
 Checkpoint outputs must be new paths; inputs are trusted local plaintext files. Positions, memory and committed request IDs are restored; pending requests and full physics state are not persisted. The CLI uses fixed spatial participants and does not yet connect genuine model dialogue or autonomous navigation to the graphical viewer. Actual model weights are not part of the controlled HTTP tests.
+
+## Batch 11 — imported assets, water rendering and graphical NPC sessions
+
+The Linux OpenGL walk viewer now parses a bounded local-metre Z-up OBJ subset, renders independent wall/roof material groups, and advances a terrain-following NPC along deterministic local waypoints. The existing per-tile GPU resources are retained. Run an external checked-in fixture with:
+
+```sh
+./build-gl/aetherion_native_viewer --walk-obj scenarios/fixtures/assets/house.obj
+```
+
+When `AETHERION_TERRAFLUX_SURFACE_WATER=ON` and the pinned upstream source is supplied, the viewer advances coupled infiltration and routing at 0.5-second simulation intervals and draws opaque terrain-following water patches in a small synthetic rainfall demonstration region. The forcing is intentionally exaggerated, not an actual forecast or physical free-surface visualization.
+
+With `AETHERION_LOCAL_HTTP=ON` and `AETHERION_NATIVE_GL=ON`, a compatible local model server can be used without blocking the interactive viewer's main thread:
+
+```sh
+./build-gl/aetherion_native_viewer --walk-model MODEL VERSION 8080 --memory - first.aecp
+./build-gl/aetherion_native_viewer --walk-model MODEL VERSION 8080 --memory first.aecp second.aecp
+```
+
+Press E to enter text, Return to submit, and Backspace to edit. Text and replies are displayed in the window title and accepted replies in stdout. The `--memory INPUT OUTPUT` option restores dialogue memory and request history, not the player or NPC spawn position; on exit it publishes a new checkpoint (no overwrite). The server is loopback-only. Without explicit model mode, E still uses the recorded provider. Actual model weights, a graphical conversation overlay, navmesh pathfinding and full world save/load remain pending. See [world content integration](docs/world-content-integration.md).
