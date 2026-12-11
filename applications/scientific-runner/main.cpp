@@ -1,0 +1,3 @@
+#include "engine/scenario/authoring.hpp"
+#include <iostream>
+int main(int argc,char** argv){using namespace aetherion;if(argc!=2){std::cerr<<"usage: aetherion_scientific seed\n";return 2;}uint64_t seed{};std::string_view arg(argv[1]);auto p=std::from_chars(arg.data(),arg.data()+arg.size(),seed);if(p.ec!=std::errc{}||p.ptr!=arg.data()+arg.size())return 2;std::vector<authoring::Sweep> cases;for(unsigned resolution:{4u,8u,16u})for(double rain:{.0001,.0002})cases.push_back({seed,10,resolution,1,rain,.00005});auto out=authoring::csv(cases);if(!out)return 1;std::cout<<out.value();return std::cout?0:1;}

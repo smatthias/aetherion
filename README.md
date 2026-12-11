@@ -56,3 +56,12 @@ build-local-http/aetherion_live_dialogue MODEL_NAME MODEL_VERSION 8080
 ```
 
 The local transport fails explicitly if the server is unavailable or the reply fails validation; it does not fall back to recorded speech. No real model weights or actual TerraFlux solver integration were tested in this batch. See [environment and cognition contracts](docs/cognition-environment-foundation.md).
+
+## Batch 06 — interaction, checkpoints and scientific authoring
+
+```sh
+build/debug/aetherion_editor scenarios/fixtures/reference.scenario 21 30 10
+build/debug/aetherion_scientific 42001 > sweep.csv
+```
+
+The editor emits a validated canonical fixture manifest to stdout; the scientific runner emits six synthetic closed-cell water-balance cases. New speech contracts support ordered text cues and interruption; reference checkpoints store explicit positions and NPC state with a corruption checksum and validated restore. Real speech, arbitrary ECS/plugin snapshots, upstream adapter transport and a graphical editor remain unimplemented. See [persistence and authoring contracts](docs/persistence-authoring-foundation.md).
