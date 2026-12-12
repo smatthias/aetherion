@@ -1,0 +1,7 @@
+# Batch 42 — hierarchical object LOD
+
+The opt-in hierarchy viewer extends surface LOD with 32 deterministic render-only spatial groups of four trees (128 additional members). Each group has a conservative footprint, stable group and member identities, a distance/projected-size tier and a single combined submission. Near and medium groups use the previously introduced 320/80 triangle vegetation geometry; far groups use eight-triangle crown approximations at the same member locations. The combined forest geometry is rebuilt into one GPU buffer per frame, not persistent group mesh caching. Far crowns deliberately omit trunks and wind posing. No authoritative population, colliders or gameplay objects are added.
+
+Group culling precedes nearest-first budget allocation, with deterministic identity tie-breaking. A 6,000-triangle cap applies to the additional forest alone; groups can be downgraded or omitted when their allocation does not fit. Full detail uses identical placements and group culling with a 100,000-triangle comparison cap. Terrain, ground cover, the original grove, NPCs and core objects retain their separate existing budgets; this is not yet a unified whole-scene hard cap.
+
+Tests verify counts, budget clipping, stable group ordering, duplicate rejection and aggregate mesh winding. Actual full/adaptive native captures and split/resume continuation must preserve identical authoritative checkpoints and deterministic framebuffers. These fixtures are a foundation for town/building HLOD, not production-scale city rendering.

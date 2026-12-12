@@ -23,7 +23,7 @@ jobs:
       - run: cmake -S . -B build-optional -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_NETCDF=ON -DAETHERION_LOCAL_HTTP=ON -DAETHERION_ESPEAK=ON
       - run: cmake --build build-optional --parallel 2
       - run: ctest --test-dir build-optional --output-on-failure
-      - run: ctest --test-dir build-optional -V -R "integration29_|integration30_|integration31_|integration32_|integration33_|integration34_|integration35_|integration36_|integration37_|integration38_|integration39_|integration40_|integration41_|viewer_embodied_continuation|viewer_village_continuation|viewer_workshop_continuation|viewer_cooperative_continuation|viewer_settlement_continuation|viewer_lod_continuation|viewer_advanced_lod_continuation|viewer_runtime_lod_continuation|viewer_simulation_lod_continuation|viewer_world_review_continuation|viewer_asset_lod_continuation|viewer_surface_lod_continuation"
+      - run: ctest --test-dir build-optional -V -R "integration29_|integration30_|integration31_|integration32_|integration33_|integration34_|integration35_|integration36_|integration37_|integration38_|integration39_|integration40_|integration41_|integration42_|viewer_embodied_continuation|viewer_village_continuation|viewer_workshop_continuation|viewer_cooperative_continuation|viewer_settlement_continuation|viewer_lod_continuation|viewer_advanced_lod_continuation|viewer_runtime_lod_continuation|viewer_simulation_lod_continuation|viewer_world_review_continuation|viewer_asset_lod_continuation|viewer_surface_lod_continuation|viewer_hierarchy_lod_continuation"
       - uses: actions/upload-artifact@v4
         with:
           name: embodied-viewer-captures
@@ -40,6 +40,7 @@ jobs:
             build-optional/world-review-continuation/*.ppm
             build-optional/asset-lod-continuation/*.ppm
             build-optional/surface-lod-continuation/*.ppm
+            build-optional/hierarchy-lod-continuation/*.ppm
           if-no-files-found: error
   upstream-linux:
     runs-on: ubuntu-latest
