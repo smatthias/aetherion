@@ -29,19 +29,19 @@ int indoor(){
 }
 int delivery(){
     worldsource::Procedural flat({{0,0,100,100},1,0,0,{}});spatial::SpatialIndex blockers;auto room=reference_room(flat,true);if(!room||!install_room(room.value(),blockers,{}))return 1;
-    cognition::Society society;const cognition::Identity ada{1,{3}};if(!society.add(ada,"Ada","Deliver package"))return 1;
-    auto req=society.context(ada,1,1,100,64,32);if(!req)return 1;cognition::Response reply{1,ada,1,"",{{"deliver",{501}}},1,1};uint64_t phase=0;
+    cognition::Society society;const cognition::Identity ada{1,{3}};if(!society.add(ada,"Ada","Deliver package")||!society.promote(ada,cognition::Tier::dialogue))return 1;
+    auto req=society.context(ada,1,1,100,64,32);if(!req){std::cerr<<"delivery context failed\n";return 1;}cognition::Response reply{1,ada,1,"",{{"deliver",{501}}},1,1};uint64_t phase=0;
     if(start_delivery(society,req.value(),reply,1,{501},phase)||phase!=0||!society.grant(ada,"deliver",{501})||!start_delivery(society,req.value(),reply,1,{501},phase))return 1;
     MovableWorld world;if(!world.restore({Movable{{501},{54,55,.2},{},.2}},flat,blockers))return 1;
     Navigator nav;Vec3d pos{54,54.5,1.4};unsigned ticks=0,carried=0;
     const environment::Forcing weather{285,0,0,0,{"fixture","1","synthetic","local metres",true}};
     while(phase<4&&ticks<600){
-        auto next=delivery_step(phase,nav,world,society,ada,{501},room.value(),flat,blockers,pos,1./60);if(!next)return 1;pos=next.value();++ticks;
+        auto next=delivery_step(phase,nav,world,society,ada,{501},room.value(),flat,blockers,pos,1./60);if(!next){std::cerr<<"delivery step failed phase="<<phase<<" tick="<<ticks<<'\n';return 1;}pos=next.value();++ticks;
         if(phase==2){++carried;if(world.objects().front().holder!=ada.agent||(world.objects().front().position-delivery_hand(pos)).length()>1e-8)return 1;}
         if(!world.step(flat,blockers,weather,1./60))return 1;
         if(ticks==60){FreeWorld state{"AECWv006"+std::string(32,'x'),{{{300},{20,20,.6},0,0}},{},123,std::vector<Tree>{},InteractionState{world.objects(),true,0,0},EmbodiedState{true,phase}};auto bytes=encode_free_world(state);if(!bytes||bytes.value().substr(0,8)!="AECWv011")return 1;auto decoded=decode_free_world(bytes.value(),123);if(!decoded||!decoded.value().embodied||decoded.value().embodied->delivery_phase!=phase||!world.restore(decoded.value().interaction->objects,flat,blockers))return 1;}
     }
-    if(phase!=4||!carried||inside_room(room.value(),pos)||world.objects().front().holder.valid()||!inside_room(room.value(),world.objects().front().position))return 1;
+    if(phase!=4||!carried||inside_room(room.value(),pos)||world.objects().front().holder.valid()||!inside_room(room.value(),world.objects().front().position)){std::cerr<<"delivery incomplete phase="<<phase<<" ticks="<<ticks<<" pos="<<pos.x<<","<<pos.y<<" object="<<world.objects().front().position.x<<","<<world.objects().front().position.y<<'\n';return 1;}
     auto object=world.objects().front();std::cout<<"delivery_ticks="<<ticks<<" carried_ticks="<<carried<<" object_x="<<object.position.x<<" object_y="<<object.position.y<<" object_z="<<object.position.z<<" actor_exited=1\n";return 0;
 }
 }

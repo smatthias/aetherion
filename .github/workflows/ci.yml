@@ -23,6 +23,12 @@ jobs:
       - run: cmake -S . -B build-optional -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DAETHERION_NATIVE_GL=ON -DAETHERION_NETCDF=ON -DAETHERION_LOCAL_HTTP=ON -DAETHERION_ESPEAK=ON
       - run: cmake --build build-optional --parallel 2
       - run: ctest --test-dir build-optional --output-on-failure
+      - run: ctest --test-dir build-optional -V -R "integration29_|viewer_embodied_continuation"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: embodied-viewer-captures
+          path: build-optional/embodied-continuation/*.ppm
+          if-no-files-found: error
   upstream-linux:
     runs-on: ubuntu-latest
     steps:
