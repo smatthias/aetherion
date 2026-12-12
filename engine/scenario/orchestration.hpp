@@ -23,23 +23,23 @@ inline Result<TaskSnapshot> decode_tasks(std::string_view bytes){
     return plans;
 }
 class TaskDecision {
-    cognition::Worker worker_;std::optional<cognition::Request> pending_;
+    cognition::Worker worker_;std::optional<cognition::Request> pending_;std::vector<cognition::Action> allowed_;
 public:
     explicit TaskDecision(std::shared_ptr<cognition::IModelRuntime> provider,uint64_t tokens=8192):worker_(std::move(provider),1,tokens){}
     bool pending()const{return pending_.has_value();}
-    Status begin(const cognition::Society& society,cognition::Identity id,uint64_t request,uint64_t revision,uint64_t now,uint64_t deadline){
+    Status begin(const cognition::Society& society,cognition::Identity id,uint64_t request,uint64_t revision,uint64_t now,uint64_t deadline,const std::vector<cognition::Action>& permitted={}){
         if(pending_||deadline<=now)return Error::invalid_state;
         auto state=society.checkpoint();auto grant=state.grants.find(id);if(grant==state.grants.end())return Error::unsupported;
         auto req=society.context(id,request,revision,deadline,1024,128);if(!req)return req.error();auto value=req.value();
         value.context+="\nReturn an ordered plan using only these authorized actions and targets:";
-        size_t count=0;for(const auto& [kind,ids]:grant->second)for(auto target:ids)if(supported_task({kind,target})){value.context+=" "+kind+":"+std::to_string(target.value);if(++count>128||value.context.size()>65536)return Error::exhausted;}
-        if(!count)return Error::unsupported;
+        allowed_.clear();for(const auto& [kind,ids]:grant->second)for(auto target:ids)if(supported_task({kind,target})&&(permitted.empty()||std::any_of(permitted.begin(),permitted.end(),[&](const auto& a){return a.kind==kind&&a.target==target;}))){value.context+=" "+kind+":"+std::to_string(target.value);allowed_.push_back({kind,target});if(allowed_.size()>128||value.context.size()>65536)return Error::exhausted;}
+        if(allowed_.empty())return Error::unsupported;
         auto submitted=worker_.submit(value,now);if(!submitted)return submitted.error();auto dispatch=worker_.dispatch(now);if(!dispatch)return dispatch.error();pending_=std::move(value);return ok();
     }
     Result<bool> poll(TaskQueue& queue,cognition::Society& society,uint64_t now,uint64_t revision,uint64_t tick,uint64_t duration){
         if(!pending_)return Error::invalid_state;
         auto response=worker_.poll(now,revision);if(!response){pending_.reset();return response.error();}if(!response.value())return false;
-        auto req=*pending_;pending_.reset();auto submitted=queue.submit(society,req,*response.value(),now,revision,tick,duration);if(!submitted)return submitted.error();return true;
+        auto req=*pending_;pending_.reset();for(const auto& action:response.value()->actions)if(std::none_of(allowed_.begin(),allowed_.end(),[&](const auto& a){return a.kind==action.kind&&a.target==action.target;}))return Error::unsupported;auto submitted=queue.submit(society,req,*response.value(),now,revision,tick,duration);if(!submitted)return submitted.error();return true;
     }
 };
 // Authoritative dispatcher for the authored-room visit and door subset.
@@ -70,8 +70,8 @@ inline Result<InteriorLayout> village_layout(const worldsource::IWorldSource& te
     auto h=terrain.sample(59.5,58.8);if(!h)return h.error();
     InteriorLayout l{{700},{59.5,58.8,h.value().elevation_m},1,
       {{{701},{{-2,-2,-1},{-.1,2,3}}},{{702},{{.1,-2,-1},{2,2,3}}}},
-      {{{703},{{-2.2,-2.2,-1},{-2,2.2,3}}},{{704},{{2,-2.2,-1},{2.2,2.2,3}}},{{705},{{-2,-2.2,-1},{2,-2,3}}},{{706},{{-2,2,-1},{2,2.2,3}}},{{707},{{-.1,-2,-1},{.1,-.8,3}}},{{708},{{-.1,.8,-1},{.1,2,3}}},{{709},{{.9,.9,-1},{1.6,1.6,.8}}}},
-      {{{710},{701},{702},{-.6,0,1.4},{.6,0,1.4},{{-.1,-.8,-1},{.1,.8,3}},false}}};
+      {{{703},{{-2.2,-2.2,-1},{-2,-.9,3}}},{{712},{{-2.2,.9,-1},{-2,2.2,3}}},{{704},{{2,-2.2,-1},{2.2,2.2,3}}},{{705},{{-2,-2.2,-1},{2,-2,3}}},{{706},{{-2,2,-1},{2,2.2,3}}},{{707},{{-.1,-2,-1},{.1,-.8,3}}},{{708},{{-.1,.8,-1},{.1,2,3}}},{{709},{{.9,.9,-1},{1.6,1.6,.8}}}},
+      {{{710},{701},{702},{-.6,0,1.4},{.6,0,1.4},{{-.1,-.8,-1},{.1,.8,3}},false},{{711},{},{701},{-2.8,0,1.4},{-1.4,0,1.4},{{-2.2,-.9,-1},{-2,.9,3}},true}}};
     if(!valid_layout(l))return Error::invalid_argument;
     return l;
 }

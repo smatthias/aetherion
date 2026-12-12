@@ -22,6 +22,7 @@ int orchestration(){
     worldsource::Procedural flat({{0,0,100,100},1,0,0,{}});spatial::SpatialIndex blockers;auto made=village_layout(flat);if(!made)return 1;auto layout=made.value();auto pos=interior_world(layout,{-1.05,0,1.4});Navigator nav;if(!replace_interior(nullptr,layout,blockers,{}))return 1;
     uint64_t ticks=0;for(;ticks<180;++ticks){auto next=queue.step(ben,society,ticks,[&](const auto& a){return execute_interior_action(a,layout,nav,pos,flat,blockers,{},1./60);});if(!next)return 1;if(next.value()==TaskStatus::complete)break;if(next.value()==TaskStatus::failed)return 1;}
     if(ticks==180||interior_room(layout,pos).value!=702||!layout.portals.front().open)return 1;
+    auto outside=interior_world(layout,{-3,0,1.4});auto route=authored_route(layout,flat,blockers,outside,pos);if(!route)return 1;
     auto bytes=encode_village({layout,queue.checkpoint(),2,true});if(!bytes)return 1;auto restored=decode_village(bytes.value());TaskQueue again;if(!restored||!again.restore(restored.value().tasks,society)||again.get(ben)->status!=TaskStatus::complete)return 1;
     auto canonical=encode_village(restored.value());if(!canonical||canonical.value()!=bytes.value())return 1;
     auto corrupt=bytes.value();corrupt[20]^=1;if(decode_village(corrupt))return 1;
