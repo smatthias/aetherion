@@ -1,0 +1,7 @@
+# Batch 41 — morph-aware terrain surface LOD
+
+The opt-in surface viewer adds deterministic world-aligned ground cover. Stable jittered 1.25 m grid positions produce double-sided blades with 8/4/2 triangles per patch at 0–6, 6–12 and 12–18 metres. Patch height fades continuously over the outer four metres. Near patches have budget priority, with a hard 1,800-triangle ground-cover cap; the full-detail comparison uses an 8,192-triangle cap. Both use identical placements and conservative frustum tests. Existing scene obstacle volumes exclude patches. No new colliders or authoritative entities are introduced.
+
+Ground cover is sampled from the actual stitched render triangle surface including CPU reconstruction of the current terrain morph, not the higher-resolution physics provider. The renderer uses the same frame morph factor for terrain and surface cover. The already-existing terrain refinement morph pins boundary heights; continuous terrain coarsening is still outstanding. Detail is regenerated into one bounded GPU mesh per frame; no claim of production vegetation performance or grass simulation.
+
+Tests validate morph sampling, stable placement, triangle accounting, budget clipping, generated blade geometry and actual native full/adaptive frame differences with identical authoritative checkpoints and deterministic continuation. Original asset and new surface captures are kept in CI artifacts.
