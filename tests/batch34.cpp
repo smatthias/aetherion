@@ -4,7 +4,8 @@
 using namespace aetherion;using namespace aetherion::interactive;
 int allocation(){
     JobBoard b;JobRecords jobs{{{1},{{1},{503},{0,0,0},1,80,{}}},{{2},{{2},{740},{4,0,0},2,90,{{1}}}}};
-    if(!b.restore(jobs))return 1;const std::vector<WorkerProfile> workers{{{3},{0,0,0},1},{{4},{4,0,0},2},{{5},{1,0,0},1}};
+    if(!b.restore(jobs)){return 1;}
+    const std::vector<WorkerProfile> workers{{{3},{0,0,0},1},{{4},{4,0,0},2},{{5},{1,0,0},1}};
     if(!b.allocate(workers,1,10)||b.get({1})->worker.value!=3||b.get({2})->status!=JobStatus::queued)return 1;
     if(b.resolve({1},{5},2,true)||!b.resolve({1},{3},2,false)||!b.allocate(workers,3,10)||b.get({1})->worker.value!=5)return 1;
     if(!b.resolve({1},{5},4,true)||!b.allocate(workers,4,10)||b.get({2})->worker.value!=4||!b.resolve({2},{4},5,true))return 1;
