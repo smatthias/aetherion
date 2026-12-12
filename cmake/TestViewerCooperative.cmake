@@ -1,6 +1,7 @@
 file(MAKE_DIRECTORY "${WORK}")
 file(REMOVE "${WORK}/a.aecw" "${WORK}/b.aecw" "${WORK}/full.aecw")
 function(capture label input ticks)
+  file(REMOVE "${WORK}/${label}.aecw" "${WORK}/${label}.ppm")
   execute_process(COMMAND "${PROGRAM}" --cooperative-world-capture "${WORK}/${label}.ppm" "${input}" "${WORK}/${label}.aecw" "${ticks}" "${REPLAY}" procedural - "${ASSETS}" RESULT_VARIABLE r OUTPUT_VARIABLE output)
   message("${output}")
   if(NOT r EQUAL 0)
