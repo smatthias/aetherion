@@ -47,7 +47,7 @@ inline TaskOutcome execute_object_action(const cognition::Action& action,EntityI
 }
 inline std::string interaction_feedback(const TaskPlan* plan,bool equipped,std::optional<EntityId> selected,bool editing){
     std::string out=editing?"EDITOR F7 ROOM F8 WALL F9 FURNITURE F10 PORTAL F11 UNDO F12 REDO":equipped?"G DROP  I STORE":selected?"G PICK UP "+std::to_string(selected->value):"G PICK UP  H DOOR  I EQUIP";
-    if(plan){out+="\nBEN: ";switch(plan->status){case TaskStatus::ready:out+=plan->actions[plan->cursor].kind+" "+std::to_string(plan->actions[plan->cursor].target.value);break;case TaskStatus::paused:out+="PAUSED";break;case TaskStatus::complete:out+="TASK COMPLETE";break;case TaskStatus::failed:out+="TASK FAILED";break;case TaskStatus::cancelled:out+="CANCELLED";break;}}
+    if(plan){out+="  BEN: ";switch(plan->status){case TaskStatus::ready:out+=plan->actions[plan->cursor].kind+" "+std::to_string(plan->actions[plan->cursor].target.value);break;case TaskStatus::paused:out+="PAUSED";break;case TaskStatus::complete:out+="TASK COMPLETE";break;case TaskStatus::failed:out+="TASK FAILED";break;case TaskStatus::cancelled:out+="CANCELLED";break;}}
     return out;
 }
 }
