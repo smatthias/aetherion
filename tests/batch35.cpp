@@ -1,6 +1,7 @@
 #include "engine/assets/entity_lod.hpp"
 #include "world-sources/procedural/provider.hpp"
 #include <iostream>
+#include <set>
 using namespace aetherion;using namespace aetherion::assets;
 int terrain_case(){
     worldsource::Tile tile{{2,1,1},{0,0,8,8},{},{}};for(unsigned y=0;y<9;++y)for(unsigned x=0;x<9;++x)tile.heights[y*9+x]=.1*std::sin(x*.8)*std::cos(y*.9);
