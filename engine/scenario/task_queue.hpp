@@ -7,7 +7,7 @@ enum class TaskStatus {ready,paused,complete,failed,cancelled};
 // The executor is authoritative, and must stage side effects before returning retry/fatal.
 struct TaskPlan {cognition::Identity actor;uint64_t request{},revision{},expires{};std::vector<cognition::Action> actions;size_t cursor{};uint64_t retries{};TaskStatus status{TaskStatus::ready};};
 inline bool supported_task(const cognition::Action& a){
-    return a.target.valid()&&(a.kind=="visit"||a.kind=="pickup"||a.kind=="deliver"||a.kind=="stow"||a.kind=="equip"||a.kind=="drop"||a.kind=="open");
+    return a.target.valid()&&(a.kind=="visit"||a.kind=="pickup"||a.kind=="deliver"||a.kind=="stow"||a.kind=="equip"||a.kind=="drop"||a.kind=="open"||a.kind=="handover"||a.kind=="assemble");
 }
 inline bool task_allowed(const cognition::SocietyState& s,cognition::Identity id,const cognition::Action& a){
     auto g=s.grants.find(id);if(g==s.grants.end())return false;auto k=g->second.find(a.kind);return k!=g->second.end()&&k->second.contains(a.target);
