@@ -6,12 +6,22 @@ namespace aetherion::assets {
 inline Vec3d rotate_x(Vec3d v,double a){double c=std::cos(a),s=std::sin(a);return {v.x,c*v.y-s*v.z,s*v.y+c*v.z};}
 inline Vec3d rotate_y(Vec3d v,double a){double c=std::cos(a),s=std::sin(a);return {c*v.x+s*v.z,v.y,-s*v.x+c*v.z};}
 inline Vec3d rotate_z(Vec3d v,double a){double c=std::cos(a),s=std::sin(a);return {c*v.x-s*v.y,s*v.x+c*v.y,v.z};}
-struct CharacterPose {double phase{},speed{},heading{},jaw{};};
+struct CharacterPose {double phase{},speed{},heading{},jaw{},activity{},carry{};};
+inline Result<double> advance_action_weight(double weight,bool active,double dt){
+    if(!std::isfinite(weight)||weight<0||weight>1||!std::isfinite(dt)||dt<0||dt>.1)return Error::invalid_argument;
+    return std::clamp(weight+(active?1.:-1.)*dt*4,0.,1.);
+}
 inline Result<std::vector<MaterialMesh>> pose_character(std::vector<MaterialMesh> parts,const CharacterPose& pose){
-    if(!std::isfinite(pose.phase)||!std::isfinite(pose.speed)||pose.speed<0||pose.speed>10||!std::isfinite(pose.heading)||!std::isfinite(pose.jaw)||pose.jaw<0||pose.jaw>1)return Error::invalid_argument;
+    if(!std::isfinite(pose.phase)||!std::isfinite(pose.speed)||pose.speed<0||pose.speed>10||!std::isfinite(pose.heading)||!std::isfinite(pose.jaw)||pose.jaw<0||pose.jaw>1||!std::isfinite(pose.activity)||pose.activity<0||pose.activity>1||!std::isfinite(pose.carry)||pose.carry<0||pose.carry>1)return Error::invalid_argument;
     const double swing=std::sin(pose.phase)*std::min(.65,pose.speed*.7);
     const std::vector<Joint> joints{{-1,{}},{0,{-.12,0,.65}},{0,{.12,0,.65}},{0,{-.28,0,1.25}},{0,{.28,0,1.25}},{0,{0,0,1.42}}};
-    auto transforms=evaluate_joints(joints,{0,-swing,swing,swing,-swing,-pose.jaw*.15});if(!transforms)return transforms.error();
+    const JointClip activity{1,{{0,{.2,-.2}},{.5,{.65,.1}},{1,{.2,-.2}}}};
+    const JointClip carry{1,{{0,{1.1,1.1}},{1,{1.1,1.1}}}};
+    auto gesture=sample_clip(activity,2,std::abs(pose.phase)/(2*std::numbers::pi),true);
+    auto hold=sample_clip(carry,2,0,true);if(!gesture||!hold)return Error::invalid_argument;
+    auto arms=blend_pose({swing,-swing},gesture.value(),pose.activity);if(!arms)return arms.error();
+    auto blended=blend_pose(arms.value(),hold.value(),pose.carry);if(!blended)return blended.error();
+    auto transforms=evaluate_joints(joints,{0,-swing,swing,blended.value()[0],blended.value()[1],-pose.jaw*.15});if(!transforms)return transforms.error();
     for(auto& part:parts){if(!validate(part.mesh))return Error::invalid_argument;for(auto& v:part.mesh.vertices){
         size_t joint=0;if(part.material=="leg")joint=v.position.x<0?1:2;else if(part.material=="arm")joint=v.position.x<0?3:4;else if(part.material=="jaw")joint=5;
         const auto& t=transforms.value()[joint];v.position=t.translation+rotate_x(v.position-joints[joint].offset,t.angle);v.normal=rotate_x(v.normal,t.angle);

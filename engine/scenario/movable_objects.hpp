@@ -8,6 +8,22 @@ struct Movable {EntityId id;Vec3d position,velocity;double radius{.25},mass{1},r
 inline bool valid_object(const Movable& o){return o.id.value>=500&&o.id.value<564&&spatial::finite(o.position)&&spatial::finite(o.velocity)&&o.velocity.length()<=100&&std::isfinite(o.radius)&&o.radius>=.05&&o.radius<=1&&std::isfinite(o.mass)&&o.mass>=.1&&o.mass<=1000&&std::isfinite(o.restitution)&&o.restitution>=0&&o.restitution<=1&&std::isfinite(o.dry_friction)&&o.dry_friction>=0&&o.dry_friction<=1&&std::isfinite(o.wet_friction)&&o.wet_friction>=0&&o.wet_friction<=o.dry_friction&&(!o.holder.valid()||o.velocity.length()==0);}
 inline bool valid_objects(const std::vector<Movable>& objects){if(objects.size()>64)return false;std::set<EntityId> ids,holders;for(size_t i=0;i<objects.size();++i){const auto& o=objects[i];if(!valid_object(o)||!ids.insert(o.id).second||(o.holder.valid()&&!holders.insert(o.holder).second))return false;for(size_t j=0;j<i;++j)if((o.position-objects[j].position).length()<o.radius+objects[j].radius-1e-8)return false;}return true;}
 inline Result<double> surface_friction(const Movable& o,const environment::Forcing& weather){if(!valid_object(o)||!environment::valid(weather))return Error::invalid_argument;return std::lerp(o.dry_friction,o.wet_friction,std::clamp(weather.rain_mps/.00001,0.,1.));}
+inline spatial::Aabb object_bounds(const Movable& o){Vec3d r{o.radius,o.radius,o.radius};return {o.position-r,o.position+r};}
+inline Result<std::optional<EntityId>> select_object(const std::vector<Movable>& objects,Vec3d eye,Vec3d forward,const spatial::SpatialIndex& blockers,double reach=2.5){
+    auto n=forward.normalized();
+    if(!valid_objects(objects)||!spatial::finite(eye)||!n||!std::isfinite(reach)||reach<=0||reach>5)return Error::invalid_argument;
+    std::optional<EntityId> selected;double best=reach;
+    for(const auto& o:objects){
+        if(o.holder.valid())continue;
+        auto delta=o.position-eye;double d=delta.length();
+        if(d<=1e-8||d>best||delta.dot(n.value())<.35*d)continue;
+        auto hit=blockers.ray(eye,delta,d);
+        if(!hit)return hit.error();
+        if(hit.value()&&hit.value()->distance<d)continue;
+        if(!selected||d<best||(d==best&&o.id<*selected)){selected=o.id;best=d;}
+    }
+    return selected;
+}
 class MovableWorld {
     std::vector<Movable> objects_;
     static bool clear(const std::vector<Movable>& objects,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& blockers){
