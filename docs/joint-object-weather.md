@@ -1,0 +1,17 @@
+# Batch 27: joint hierarchy, movable objects and weather response
+
+## Joint hierarchy
+
+`engine/assets/joints.hpp` implements a bounded parent-before-child rigid hierarchy with up to 128 joints. Local translations and X-axis rotations compose down the hierarchy. Cyclic/forward parent references and invalid numerical values are rejected. Bounded clips have strictly increasing time keys, linear angle interpolation, optional continuous looping (matching endpoint poses), and a validated pose blend. The existing viewer's rigid reference character now evaluates its root, four limbs and jaw pivot using the hierarchy; the procedural walk phase is unchanged. The clip/blend API is independently tested, not a graphical animation state machine. No weighted skinning, arbitrary-axis rig, real facial geometry or audio-driven jaw integration is claimed.
+
+## Movable object reference
+
+`engine/scenario/movable_objects.hpp` implements up to 64 translational sphere objects (IDs 500–563), each with mass, radius, restitution, dry and wet damping coefficients and optional holder ID. It provides validated restore, pickup (20 kg limit, 1.5 m hand distance), bounded carry (0.25 m per call), drop, impulse and fixed-step gravity/terrain contact. Static obstacles use conservative swept AABB checks; sphere pairs use discrete substep overlap rejection with no contact impulse exchange. A failed movement stops the object at its prior position. Actor hand positions and identities are caller-authorized inputs; no character authentication or full reachability contract is implied. Terrain checks use centre-height samples and domain footprint bounds. There is no angular dynamics, rolling friction, stack/contact solver or graphical object editor. `AEOBv001` stores geometry/material parameters, position, velocity and holder IDs with the existing bounded checksum convention. It is an independent snapshot, not yet embedded into `AECWv009`.
+
+## Weather
+
+`engine/assets/weather_objects.hpp` derives a bounded visual canopy rotation from the existing wind vector, simulation time and tree identity. The rigid canopy pivots near the trunk top, with transformed normals; trunk vertices and collision bounds remain unchanged. The existing free-world viewer now uses this function. Rain maps to a simplified horizontal damping coefficient by linear interpolation between dry and wet parameters; it is not measured surface friction, water-film or tire physics. The synthetic wind and rain are not forecasts.
+
+## Verification
+
+Batch 26 remote CI run `48894661849`: all six jobs passed. Batch 27 local GCC Debug with OpenGL, NetCDF, HTTP, eSpeak and PocketSphinx: 162/162 registered tests passed; the three new native cases also passed Clang ASan/UBSan. The pinned upstream TerraFlux configuration and full alternate compiler matrices were not rerun locally. Joint test: three-joint chain, 0.5 rad interpolated pose, 0.25 rad blended pose. Object test: pickup/drop, 0.25 m floor contact, impulse, identical saved/resumed state, corrupted snapshot rejection and swept wall blocking. Weather test: 72 canopy vertices changed, unchanged trunk; after 0.5 s, the dry fixture speed is 0.0903195 m/s and wet fixture speed is 0.442344 m/s (reference damping only). Existing graphical fleet regression compares identical same-build checkpoint and framebuffer bytes across separate processes. LOD remains deferred. No upstream or authored asset files changed.
