@@ -1,0 +1,7 @@
+# Batch 31: village orchestration and HUD
+
+The embodied viewer has an eight-slot inventory HUD, item IDs, mass bar, hand status and selected slot. J toggles the panel; 1–8 select and I stores/equips. The native renderer uses its existing bitmap font and scissor-based overlay. New village mode uses the same arguments as embodied mode, with --walk-village-world or --village-world-capture. It renders a separate rotated two-room authored building using its physical collider definitions.
+
+Ben receives an ordered open/visit proposal through the asynchronous Worker, TaskDecision and TaskQueue. The deterministic capture uses a recorded provider and waits only for that fixture response. The optional --walk-village-model mode takes input output replay provider terrain MODEL VERSION PORT assets and uses the existing local HTTP provider; real inference quality is not certified. The authorized dispatcher supports only authored-room opening and visiting. Ada retains the existing delivery loop. The live adapter is opt-in; pending inference is not saved. AECWv013 adds AEVLv001 and AETQv001 with authored layout, portal state, accepted task plans, and inventory panel/slot. Older modes and versions remain supported.
+
+Native regression validates HUD readback, completed room traversal, and split/full checkpoint and framebuffer equality. The room remains a roofless single-storey fixture with quarter-turn rotation; no arbitrary-angle geometry or general editor authoring. Task actions beyond opening/visiting still need authoritative dispatch in the viewer.
