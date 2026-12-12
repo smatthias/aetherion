@@ -6,29 +6,37 @@
 namespace aetherion::interactive {
 // v008 binds an authored asset bundle and fleet; v009 additionally persists vegetation.
 struct InteractionState {std::vector<Movable> objects;bool door_open{};double ada_action{},ben_action{};};
-inline bool valid_interaction(const InteractionState& s,EntityId seat){
+inline bool valid_interaction(const InteractionState& s,EntityId seat,bool npc=false){
     if(!valid_objects(s.objects)||!std::isfinite(s.ada_action)||!std::isfinite(s.ben_action)||s.ada_action<0||s.ada_action>1||s.ben_action<0||s.ben_action>1)return false;
-    for(const auto& o:s.objects)if(o.holder.valid()&&(o.holder.value!=1||seat.valid()))return false;
+    for(const auto& o:s.objects)if(o.holder.valid()&&((o.holder.value!=1&&!(npc&&o.holder.value==3&&o.id.value==501))||(o.holder.value==1&&seat.valid())))return false;
     return true;
 }
-struct FreeWorld {std::string world;std::vector<FreeVehicle> fleet;EntityId seat;uint64_t assets{};std::optional<std::vector<Tree>> trees{};std::optional<InteractionState> interaction{};};
+struct EmbodiedState {bool third_person{true};uint64_t delivery_phase{};};
+struct FreeWorld {std::string world;std::vector<FreeVehicle> fleet;EntityId seat;uint64_t assets{};std::optional<std::vector<Tree>> trees{};std::optional<InteractionState> interaction{};std::optional<EmbodiedState> embodied{};};
 inline Result<std::string> encode_free_world(const FreeWorld& state){
     if(state.world.size()<32||state.world.substr(0,8)!="AECWv006"||!state.assets)return Error::invalid_argument;
     auto fleet=encode_fleet(state.fleet);if(!fleet)return fleet.error();
     if(state.seat.valid()&&std::none_of(state.fleet.begin(),state.fleet.end(),[&](const auto& v){return v.id==state.seat;}))return Error::invalid_argument;
-    if(state.interaction&&(!state.trees||!valid_interaction(*state.interaction,state.seat)))return Error::invalid_argument;
-    persistence::Writer w;w.bytes=state.interaction?"AECWv010":state.trees?"AECWv009":"AECWv008";w.u(state.assets);w.u(state.seat.value);w.u(fleet.value().size());w.bytes+=fleet.value();
+    if(state.interaction&&(!state.trees||!valid_interaction(*state.interaction,state.seat,state.embodied.has_value())))return Error::invalid_argument;
+    if(state.embodied){
+        if(!state.interaction||state.embodied->delivery_phase>4)return Error::invalid_argument;
+        auto& objects=state.interaction->objects;auto it=std::find_if(objects.begin(),objects.end(),[](const auto& o){return o.id.value==501;});
+        if(it==objects.end()||((it->holder.value==3)!=(state.embodied->delivery_phase==2)))return Error::invalid_argument;
+    }
+    persistence::Writer w;w.bytes=state.embodied?"AECWv011":state.interaction?"AECWv010":state.trees?"AECWv009":"AECWv008";w.u(state.assets);w.u(state.seat.value);w.u(fleet.value().size());w.bytes+=fleet.value();
     if(state.trees){if(state.trees->size()>64)return Error::invalid_argument;w.u(state.trees->size());std::set<EntityId> ids;for(const auto& t:*state.trees){if(t.id.value<400||t.id.value>=464||!ids.insert(t.id).second||!spatial::finite(t.ground))return Error::invalid_argument;w.u(t.id.value);w.real(t.ground.x);w.real(t.ground.y);w.real(t.ground.z);}}
     if(state.interaction){
         auto objects=encode_objects(state.interaction->objects);if(!objects)return objects.error();
         w.u(state.interaction->door_open?1:0);w.real(state.interaction->ada_action);w.real(state.interaction->ben_action);w.u(objects.value().size());w.bytes+=objects.value();
     }
+    if(state.embodied){w.u(state.embodied->third_person?1:0);w.u(state.embodied->delivery_phase);}
     w.u(state.world.size());
     if(state.world.size()>persistence::max_bytes-w.bytes.size()-8)return Error::exhausted;
     w.bytes+=state.world;w.u(persistence::checksum(w.bytes));return w.bytes;
 }
 inline Result<FreeWorld> decode_free_world(std::string_view bytes,uint64_t assets){
-    const bool interacting=bytes.substr(0,8)=="AECWv010";
+    const bool embodied=bytes.substr(0,8)=="AECWv011";
+    const bool interacting=embodied||bytes.substr(0,8)=="AECWv010";
     const bool extended=interacting||bytes.substr(0,8)=="AECWv009";
     if(bytes.size()<80||bytes.size()>persistence::max_bytes||(!extended&&bytes.substr(0,8)!="AECWv008"))return Error::invalid_argument;
     auto body=bytes.substr(0,bytes.size()-8);persistence::Reader trailer{bytes.substr(bytes.size()-8)};if(trailer.u()!=persistence::checksum(body))return Error::invalid_argument;
@@ -43,9 +51,11 @@ inline Result<FreeWorld> decode_free_world(std::string_view bytes,uint64_t asset
         auto objects=decode_objects(r.bytes.substr(r.at,size));if(!objects)return objects.error();r.at+=size;
         interaction=InteractionState{objects.value(),door!=0,a,b};
     }
+    std::optional<EmbodiedState> avatar;
+    if(embodied){auto camera=r.u(),phase=r.u();if(camera>1||phase>4)return Error::invalid_argument;avatar=EmbodiedState{camera!=0,phase};}
     auto world_size=r.count(persistence::max_bytes);
     if(!fleet||!r.good||world_size!=r.bytes.size()-r.at)return Error::invalid_argument;
-    FreeWorld state{std::string(r.bytes.substr(r.at)),fleet.value(),seat,signature,std::move(trees),std::move(interaction)};if(!encode_free_world(state))return Error::invalid_argument;return state;
+    FreeWorld state{std::string(r.bytes.substr(r.at)),fleet.value(),seat,signature,std::move(trees),std::move(interaction),avatar};if(!encode_free_world(state))return Error::invalid_argument;return state;
 }
 inline Vec3d seat_pose(const FreeVehicle& v){return v.position+Vec3d{0,0,.4};}
 inline bool fleet_valid(const std::vector<FreeVehicle>& fleet,const worldsource::IWorldSource& terrain,const spatial::SpatialIndex& blockers){

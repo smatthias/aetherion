@@ -1,0 +1,7 @@
+# Batch 29 candidate: embodiment and indoor delivery
+
+New opt-in mode `--walk-embodied-world` (same arguments as free-world viewer) starts on foot with an authored rigid player avatar and a terrain/obstacle-aware trailing camera. V toggles first/third person, G picks/drops and H toggles the door. Camera collision falls back to first person. Locomotion uses body velocity and grounded state; carrying poses use the existing rigid rig. No production skinning, IK, or jumping clip.
+
+Ada has a scenario-granted deliver capability for object 501. One deterministic recorded proposal is authorized by Society; the controller approaches, picks up, enters through the door portal, releases the object and exits. NPC movement and carried object movement are staged together; blocked motion waits/replans. The reference room opens when the delivery actor is near the door. Indoor and outdoor routes use explicit portal points plus the existing conservative planner. The room is still the separate fixed reference fixture; arbitrary authored building interiors and live model delivery decisions are deferred.
+
+AECWv011 adds camera mode and delivery phase, validates the holder/phase relationship and restores existing navigator state. v008–v010 retain their original free-world behavior. Embodied checkpoints require the embodied mode. The test suite adds avatar camera, room route, capability/ownership and deterministic delivery tests, plus native viewer split/full capture and checkpoint comparison.
