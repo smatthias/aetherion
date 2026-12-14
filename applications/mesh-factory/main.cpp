@@ -1,13 +1,43 @@
-#include "engine/assets/mesh_factory.hpp"
+#include "engine/assets/asset_package.hpp"
 #include <fstream>
 #include <iostream>
 using namespace aetherion;
+namespace {
+template<class T>bool number(std::string_view str,T& out){auto r=std::from_chars(str.data(),str.data()+str.size(),out);return r.ec==std::errc{}&&r.ptr==str.data()+str.size();}
+bool save(const char* path,const assets::factory::AssetPackage& asset){
+    std::ostringstream buffer;if(!assets::factory::save_asset(buffer,asset))return false;
+    std::ofstream out(path,std::ios::binary);out<<buffer.str();out.close();return static_cast<bool>(out);
+}
+}
 int main(int argc,char** argv){
     using namespace assets::factory;
-    if(argc==2&&std::string_view(argv[1])=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
-    if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n";return 2;}
-    auto shape=parse(argv[1]);Parameters p;
-    auto number=[](std::string_view str,auto& out){auto r=std::from_chars(str.data(),str.data()+str.size(),out);return r.ec==std::errc{}&&r.ptr==str.data()+str.size();};
+    const std::string_view command=argc>1?argv[1]:"";
+    if(argc==2&&command=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
+    if(argc==8&&command=="pack"){
+        auto shape=parse(argv[3]);Parameters p;size_t material{};
+        if(!shape||!number(argv[4],p.size)||!number(argv[5],p.segments)||!number(argv[6],material))return 2;
+        auto asset=generated_asset(argv[2],{shape.value(),p,material});if(!asset)return 2;
+        return save(argv[7],asset.value())?0:1;
+    }
+    if(argc==5&&command=="import"){
+        std::ifstream in(argv[3],std::ios::binary);if(!in)return 1;
+        auto asset=imported_asset(argv[2],in);if(!asset)return 2;
+        return save(argv[4],asset.value())?0:1;
+    }
+    if((argc==3&&command=="inspect")||(argc==4&&command=="export")){
+        std::ifstream in(argv[2],std::ios::binary);if(!in)return 1;
+        auto asset=load_asset(in);if(!asset)return 2;
+        if(command=="inspect"){
+            size_t vertices=0,triangles=0;for(const auto& p:asset.value().parts){vertices+=p.mesh.vertices.size();triangles+=p.mesh.indices.size()/3;}
+            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
+        }
+        auto obj=export_asset_obj(asset.value().parts);if(!obj)return 2;
+        std::ofstream out(argv[3],std::ios::binary);out<<obj.value();out.close();return out?0:1;
+    }
+    if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n"
+        <<"  pack <name> <primitive> <size-m> <segments> <material-index> <output.aeasset>\n"
+        <<"  import <name> <input.obj> <output.aeasset> | inspect <input.aeasset> | export <input.aeasset> <output.obj>\n";return 2;}
+    auto shape=parse(command);Parameters p;
     if(!shape||!number(argv[2],p.size)||!number(argv[3],p.segments))return 2;
     auto part=generate(shape.value(),p);if(!part)return 2;
     std::ofstream out(argv[4]);if(!out||!assets::write_obj(out,part.value().mesh))return 1;

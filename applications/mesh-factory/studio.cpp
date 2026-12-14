@@ -1,4 +1,4 @@
-#include "engine/assets/mesh_factory.hpp"
+#include "engine/assets/asset_package.hpp"
 #include "rendering/opengl/dialogue_overlay.hpp"
 #include <dlfcn.h>
 #include <cstring>
@@ -123,10 +123,13 @@ int main(int argc,char** argv){
         bool wire_capture=argc==4&&std::string_view(argv[1])=="--capture-wire";
         bool compare_capture=argc==4&&std::string_view(argv[1])=="--capture-lod";
         bool capture=wire_capture||compare_capture||(argc==4&&std::string_view(argv[1])=="--capture");
-        if(!capture&&argc!=1){std::cerr<<"usage: aetherion_mesh_studio [--capture|--capture-wire|--capture-lod shape output.ppm]\n";return 2;}
+        bool open_recipe=argc==3&&std::string_view(argv[1])=="--open";
+        if(!capture&&!open_recipe&&argc!=1){std::cerr<<"usage: aetherion_mesh_studio [--open recipe.aeasset | --capture|--capture-wire|--capture-lod shape output.ppm]\n";return 2;}
         size_t selected=0;if(capture){auto p=parse(argv[2]);if(!p)return 2;selected=static_cast<size_t>(p.value());}
         EditSession edit;Parameters parameters;if(compare_capture)parameters.segments=32;
         size_t material=0,level=0;
+        if(open_recipe){std::ifstream in(argv[2],std::ios::binary);if(!in)return 1;auto asset=load_asset(in);if(!asset||!asset.value().recipe)return 2;const auto& recipe=*asset.value().recipe;selected=static_cast<size_t>(recipe.shape);parameters=recipe.parameters;material=recipe.material;
+            if(parameters.size<.2||parameters.size>2.){std::cerr<<"recipe size outside studio editing range\n";return 2;}}
         auto regenerate=[&](){if(!edit.update(static_cast<Primitive>(selected),parameters,material))throw std::runtime_error("mesh edit");level=std::min(level,edit.levels().size()-1);};
         regenerate();View view;view.open(capture);PreviewCamera camera;bool wire=false,compare=false;
         if(capture){view.draw(edit,camera,selected,wire_capture||compare_capture,compare_capture,0);view.capture(argv[3]);return 0;}
