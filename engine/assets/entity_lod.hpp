@@ -25,12 +25,16 @@ inline Result<EntityLod> make_entity_lod(const std::vector<MaterialMesh>& parts,
     if(result.proxy.empty()||result.proxy_triangles>=result.original_triangles){result.proxy.clear();result.proxy_triangles=0;}
     return result;
 }
-inline Result<EntityDetail> select_entity_lod(const EntityLod& lod,Vec3d origin,const LodView& view,bool protected_entity=false){
+inline Result<EntityDetail> select_entity_lod(const EntityLod& lod,Vec3d origin,const LodView& view,bool protected_entity=false,std::optional<EntityDetail> previous=std::nullopt){
     if(!valid_lod_view(view)||!spatial::finite(origin)||!spatial::valid(lod.bounds))return Error::invalid_argument;
     auto center=origin+(lod.bounds.min+lod.bounds.max)*.5;auto diameter=(lod.bounds.max-lod.bounds.min).length();
     auto distance=(center-view.eye).length();double pixels=diameter*view.focal_pixels/std::max(1.,distance-diameter*.5);
-    if(protected_entity||distance<=view.near_metres||pixels>=110)return EntityDetail::full;
-    if(pixels>=65||lod.proxy.empty())return EntityDetail::sampled;
+    // A previous live presentation choice supplies a 10% deadband around both thresholds.
+    // Stateless callers (including deterministic captures) retain the original thresholds.
+    const double full_threshold=previous?(*previous==EntityDetail::full?99.:121.):110.;
+    const double proxy_threshold=previous?(*previous==EntityDetail::proxy?71.5:58.5):65.;
+    if(protected_entity||distance<=view.near_metres||pixels>=full_threshold)return EntityDetail::full;
+    if(pixels>=proxy_threshold||lod.proxy.empty())return EntityDetail::sampled;
     return EntityDetail::proxy;
 }
 inline uint64_t lod_pose_tick(uint64_t tick,EntityDetail detail){return detail==EntityDetail::full?tick:tick-tick%8;}

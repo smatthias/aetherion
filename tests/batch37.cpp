@@ -1,6 +1,7 @@
 #include "rendering/scene/runtime_lod.hpp"
 #include "world-sources/procedural/provider.hpp"
 #include <iostream>
+#include <tuple>
 using namespace aetherion;
 int transition_case(){
     worldsource::Procedural source({{0,0,100,100},42,2,2,{}});
@@ -19,6 +20,17 @@ int transition_case(){
     std::cout<<"prepared_tiles=4 morph_edge_delta="<<max_edge<<" morph_max_delta_m="<<max_delta<<" parent_error_m="<<max_error<<" duration_ms=250 worker_exclusive=1\n";return 0;
 }
 int scheduling_case(){
+    // Unit-size proxy with a known projected diameter; movement stays inside/outside the deadband.
+    assets::EntityLod lod;lod.bounds={{-1,0,0},{1,0,0}};lod.proxy.emplace_back();
+    assets::LodView stable{{0,0,0},240,0.1,4};
+    auto detail=[&](double pixels,std::optional<assets::EntityDetail> previous=std::nullopt){return assets::select_entity_lod(lod,{1.+480./pixels,0,0},stable,false,previous);};
+    using D=assets::EntityDetail;
+    for(const auto& [pixels,prior,expected]:std::array<std::tuple<double,D,D>,6>{{{105,D::full,D::full},{95,D::full,D::sampled},{115,D::sampled,D::sampled},{125,D::sampled,D::full},{68,D::proxy,D::proxy},{74,D::proxy,D::sampled}}}){
+        auto d=detail(pixels,prior);if(!d||d.value()!=expected)return 1;
+    }
+    auto stateless=detail(105);auto near_proxy=detail(60,D::sampled);auto far_proxy=detail(55,D::sampled);
+    if(!stateless||stateless.value()!=D::sampled||!near_proxy||near_proxy.value()!=D::sampled||!far_proxy||far_proxy.value()!=D::proxy)return 1;
+
     assets::LodView view{{0,0,1},240,6,4};std::vector<scene::RenderEntity> items{{{1},{-5,0,0},1,72,48,24,true},{{2},{20,0,0},1,72,48,24,false},{{3},{-30,0,0},1,72,48,24,false},{{4},{4,0,0},1,72,48,24,false}};
     auto p=scene::plan_entities(items,view,0,1,16,{96,1});if(!p||p.value().visible.size()!=2||p.value().visible.front().id.value!=1||p.value().triangles!=96||p.value().culled!=1||p.value().budget_dropped!=1)return 1;
     if(scene::plan_entities(items,view,0,1,16,{71,1})||scene::pose_epoch({5},15,assets::EntityDetail::sampled)!=13||scene::pose_epoch({5},15,assets::EntityDetail::full)!=15)return 1;

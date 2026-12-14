@@ -32,6 +32,15 @@ int population_case(){
     auto empty=cognition::project_population(groups,121,{50,50,0},source,100,0,16);
     if(!capped||capped.value().active.size()!=1||capped.value().active.front().cohort.value!=3000||!empty||!empty.value().active.empty()||empty.value().population!=1000||empty.value().aggregate_work!=120017)return 1;
     if(cognition::project_population(groups,1000000001ULL,{50,50,0},source,100))return 1;
+    cognition::CohortActivationCache cache;
+    auto cached=cognition::project_population(groups,121,{30,30,0},source,20,16,16,&cache);
+    auto reversed=groups;std::reverse(reversed.begin(),reversed.end());
+    auto reused=cognition::project_population(reversed,121,{30,30,0},source,20,16,16,&cache);
+    if(!cached||!reused||cache.rebuilds()!=1||cached.value().active.size()!=16||reused.value().active.size()!=16)return 1;
+    for(size_t i=0;i<16;++i)if(cached.value().active[i].id!=reused.value().active[i].id||(cached.value().active[i].position-reused.value().active[i].position).length()!=0)return 1;
+    reversed.front().location.x+=1;
+    auto changed=cognition::project_population(reversed,121,{30,30,0},source,20,16,16,&cache);
+    if(!changed||cache.rebuilds()!=2||changed.value().aggregate_work!=120017)return 1;
     std::set<EntityId> ids;uint64_t sum=0;
     for(const auto& c:groups)for(uint64_t i=0;i<c.population;++i){auto member=cognition::cohort_member(c,i,source);if(!member||!ids.insert(member.value().id).second)return 1;sum+=member.value().work;}
     for(size_t i=0;i<a.value().active.size();++i){auto x=a.value().active[i],y=b.value().active[i];if(x.id!=y.id||x.slot!=y.slot||x.work!=y.work||(x.position-y.position).length()!=0)return 1;}
