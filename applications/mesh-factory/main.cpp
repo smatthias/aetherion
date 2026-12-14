@@ -1,4 +1,4 @@
-#include "engine/assets/asset_package.hpp"
+#include "engine/assets/production_batch.hpp"
 #include <fstream>
 #include <iostream>
 using namespace aetherion;
@@ -13,6 +13,24 @@ int main(int argc,char** argv){
     using namespace assets::factory;
     const std::string_view command=argc>1?argv[1]:"";
     if(argc==2&&command=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
+    if(argc==2&&command=="starter-manifest"){std::cout<<starter_manifest();return std::cout?0:1;}
+    if(argc==5&&command=="batch"){
+        std::ifstream in(argv[2],std::ios::binary);if(!in)return 1;
+        auto batch=produce(in);if(!batch){std::cerr<<"batch rejected: "<<static_cast<int>(batch.error())<<'\n';return 2;}
+        auto catalogue=batch_catalogue(batch.value());if(!catalogue)return 2;
+        if(std::string_view(argv[3])==argv[4]||std::string_view(argv[2])==argv[3]||std::string_view(argv[2])==argv[4])return 2;
+        std::ofstream out(argv[3],std::ios::binary);out<<catalogue.value();out.close();if(!out)return 1;
+        std::ofstream report(argv[4],std::ios::binary);report<<quality_csv(batch.value());report.close();if(!report)return 1;
+        std::cout<<"assets="<<batch.value().assets.size()<<" total_lod_triangles="<<batch.value().triangles<<" payload_bytes="<<batch.value().payload_bytes<<'\n';
+        return 0;
+    }
+    if(argc==3&&command=="audit"){
+        std::ifstream in(argv[2],std::ios::binary);if(!in)return 1;auto asset=load_asset(in);if(!asset)return 2;
+        auto levels=asset_levels(asset.value());if(!levels)return 2;
+        ProductionBatch report;AssetQuality q{asset.value().name,{}};
+        for(const auto& parts:levels.value()){auto level=audit_level(parts,QualityBudget{});if(!level)return 2;q.levels.push_back(level.value());}
+        report.reports.push_back(std::move(q));std::cout<<quality_csv(report);return std::cout?0:1;
+    }
     if(argc==8&&command=="object"){
         auto kind=parse_object(argv[3]);ObjectRecipe recipe{};
         if(!kind||!number(argv[4],recipe.width)||!number(argv[5],recipe.depth)||!number(argv[6],recipe.height))return 2;
@@ -68,6 +86,7 @@ int main(int argc,char** argv){
     }
     if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n"
         <<"  pack <name> <primitive> <size-m> <segments> <material-index> <output.aeasset>\n"
+        <<"  starter-manifest | batch <manifest> <catalogue> <report.csv> | audit <input.aeasset>\n"
         <<"  object <name> <table|chair|bed|cabinet|bench|fence|streetlight|bin> <width-m> <depth-m> <height-m> <output.aeasset>\n"
         <<"  transport <name> <sedan|suv|truck|road|junction|bridge> <length-m> <width-m> <height-m> <output.aeasset>\n"
         <<"  building <name> <width-m> <depth-m> <floors> <flat|gable> <seed> <output.aeasset>\n"
