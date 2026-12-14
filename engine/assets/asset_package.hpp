@@ -1,5 +1,5 @@
 #pragma once
-#include "engine/assets/vegetation_factory.hpp"
+#include "engine/assets/building_factory.hpp"
 #include <sstream>
 namespace aetherion::assets::factory {
 // A local, bounded package. Imported provenance is descriptive, not a license grant.
@@ -7,7 +7,7 @@ inline bool asset_token(std::string_view s){
     return !s.empty()&&s.size()<=64&&std::all_of(s.begin(),s.end(),[](char c){return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_';});
 }
 struct Recipe {Primitive shape;Parameters parameters;size_t material{};};
-struct AssetPackage {std::string name;std::optional<Recipe> recipe;std::vector<MaterialMesh> parts;std::optional<VegetationRecipe> vegetation{};};
+struct AssetPackage {std::string name;std::optional<Recipe> recipe;std::vector<MaterialMesh> parts;std::optional<VegetationRecipe> vegetation{};std::optional<BuildingRecipe> building{};};
 inline Result<AssetPackage> generated_asset(std::string name,Recipe recipe){
     if(!asset_token(name))return Error::invalid_argument;
     auto levels=generate_lods(recipe.shape,recipe.parameters,recipe.material);if(!levels)return levels.error();
@@ -17,6 +17,11 @@ inline Result<AssetPackage> vegetation_asset(std::string name,VegetationRecipe r
     if(!asset_token(name))return Error::invalid_argument;
     auto mesh=generate_vegetation(recipe);if(!mesh)return mesh.error();
     return AssetPackage{std::move(name),std::nullopt,mesh.value().parts,recipe};
+}
+inline Result<AssetPackage> building_asset(std::string name,BuildingRecipe recipe){
+    if(!asset_token(name))return Error::invalid_argument;
+    auto mesh=generate_building(recipe);if(!mesh)return mesh.error();
+    return AssetPackage{std::move(name),std::nullopt,mesh.value().parts,std::nullopt,recipe};
 }
 // Export the strict supported OBJ subset, preserving per-corner UVs and material groups.
 inline Result<std::string> export_asset_obj(const std::vector<MaterialMesh>& parts){
@@ -67,7 +72,7 @@ inline Result<AssetPackage> imported_asset(std::string name,std::istream& source
 inline Status save_asset(std::ostream& out,const AssetPackage& asset){
     if(!asset_token(asset.name))return Error::invalid_argument;
     std::ostringstream data;data.imbue(std::locale::classic());data<<std::setprecision(17);
-    if(asset.recipe&&asset.vegetation)return Error::invalid_argument;
+    if(static_cast<unsigned>(asset.recipe.has_value())+static_cast<unsigned>(asset.vegetation.has_value())+static_cast<unsigned>(asset.building.has_value())>1)return Error::invalid_argument;
     if(asset.recipe){
         const auto& r=*asset.recipe;
         auto canonical=generated_asset(asset.name,r);if(!canonical)return canonical.error();
@@ -80,6 +85,11 @@ inline Status save_asset(std::ostream& out,const AssetPackage& asset){
         auto expected=export_asset_obj(canonical.value().parts),actual=export_asset_obj(asset.parts);
         if(!expected||!actual||expected.value()!=actual.value())return Error::invalid_argument;
         data<<"AEAS 1 "<<asset.name<<" vegetation "<<vegetation_names[static_cast<size_t>(r.kind)]<<' '<<r.height<<' '<<r.seed<<'\n';
+    }else if(asset.building){
+        const auto& r=*asset.building;auto canonical=building_asset(asset.name,r);if(!canonical)return canonical.error();
+        auto expected=export_asset_obj(canonical.value().parts),actual=export_asset_obj(asset.parts);
+        if(!expected||!actual||expected.value()!=actual.value())return Error::invalid_argument;
+        data<<"AEAS 1 "<<asset.name<<" building "<<r.width<<' '<<r.depth<<' '<<r.floors<<' '<<roof_names[static_cast<size_t>(r.roof)]<<' '<<r.seed<<'\n';
     }else{
         auto obj=export_asset_obj(asset.parts);if(!obj)return obj.error();
         data<<"AEAS 1 "<<asset.name<<" obj "<<obj.value().size()<<'\n'<<obj.value();
@@ -102,6 +112,12 @@ inline Result<AssetPackage> load_asset(std::istream& in){
         if(!(meta>>species>>r.height>>r.seed)||meta>>extra||in.peek()!=std::char_traits<char>::eof()||in.bad())return Error::invalid_argument;
         auto type=parse_vegetation(species);if(!type)return type.error();r.kind=type.value();
         return vegetation_asset(name,r);
+    }
+    if(kind=="building"){
+        BuildingRecipe r;std::string roof;
+        if(!(meta>>r.width>>r.depth>>r.floors>>roof>>r.seed)||meta>>extra||in.peek()!=std::char_traits<char>::eof()||in.bad())return Error::invalid_argument;
+        auto style=parse_roof(roof);if(!style)return style.error();r.roof=style.value();
+        return building_asset(name,r);
     }
     if(kind!="obj")return Error::unsupported;
     size_t length{};if(!(meta>>length)||meta>>extra||!length||length>1000000)return Error::invalid_argument;

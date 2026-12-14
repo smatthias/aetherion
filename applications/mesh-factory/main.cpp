@@ -13,6 +13,12 @@ int main(int argc,char** argv){
     using namespace assets::factory;
     const std::string_view command=argc>1?argv[1]:"";
     if(argc==2&&command=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
+    if(argc==9&&command=="building"){
+        BuildingRecipe recipe;auto roof=parse_roof(argv[6]);
+        if(!roof||!number(argv[3],recipe.width)||!number(argv[4],recipe.depth)||!number(argv[5],recipe.floors)||!number(argv[7],recipe.seed))return 2;
+        recipe.roof=roof.value();auto asset=building_asset(argv[2],recipe);if(!asset)return 2;
+        return save(argv[8],asset.value())?0:1;
+    }
     if(argc==7&&command=="vegetation"){
         auto kind=parse_vegetation(argv[3]);VegetationRecipe recipe{};
         if(!kind||!number(argv[4],recipe.height)||!number(argv[5],recipe.seed))return 2;
@@ -43,13 +49,14 @@ int main(int argc,char** argv){
         auto asset=load_asset(in);if(!asset)return 2;
         if(command=="inspect"){
             size_t vertices=0,triangles=0;for(const auto& p:asset.value().parts){vertices+=p.mesh.vertices.size();triangles+=p.mesh.indices.size()/3;}
-            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":asset.value().vegetation?"vegetation":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
+            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":asset.value().vegetation?"vegetation":asset.value().building?"building":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
         }
         auto obj=export_asset_obj(asset.value().parts);if(!obj)return 2;
         std::ofstream out(argv[3],std::ios::binary);out<<obj.value();out.close();return out?0:1;
     }
     if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n"
         <<"  pack <name> <primitive> <size-m> <segments> <material-index> <output.aeasset>\n"
+        <<"  building <name> <width-m> <depth-m> <floors> <flat|gable> <seed> <output.aeasset>\n"
         <<"  vegetation <name> <deciduous|conifer|shrub> <height-m> <seed> <output.aeasset>\n"
         <<"  forest <seed> <count> <spacing-m> <output.aeforest>\n"
         <<"  import <name> <input.obj> <output.aeasset> | inspect <input.aeasset> | export <input.aeasset> <output.obj>\n";return 2;}
