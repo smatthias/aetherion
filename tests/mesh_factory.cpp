@@ -27,6 +27,15 @@ int main(int argc,char** argv){
         if(db.value().instantiate({"missing",{},0,1},{}))return 1;
         return 0;
     }
+    if(mode=="editing"){
+        EditSession edit;if(!edit.update(Primitive::torus,{2,32},2))return 1;
+        if(edit.levels().size()!=3||edit.levels()[0].info.triangles!=1024||edit.levels()[1].info.triangles!=256||edit.levels()[2].info.triangles!=64)return 1;
+        for(const auto& l:edit.levels())if(l.part.material!="clay"||!assets::validate(l.part.mesh)||l.info.payload_bytes==0||std::abs(l.info.bounds.max.x-1)>1e-8)return 1;
+        if(edit.update(Primitive::sphere,{0,16},0)||edit.update(Primitive::box,{1,16},99)||edit.shape()!=Primitive::torus||edit.parameters().size!=2||edit.material()!=2||edit.levels().size()!=3)return 1;
+        if(!edit.update(Primitive::box,{1,16},0)||edit.levels().size()!=1||edit.levels()[0].info.triangles!=12)return 1;
+        auto low=generate_lods(Primitive::sphere,{1,6});if(!low||low.value().size()!=1)return 1;
+        std::cout<<"transactional_edit=1 lod_tiers=3 material_preserved=1\n";return 0;
+    }
     if(mode=="camera"){
         auto a=project({1,0,0},{0,0,1,0,0}),b=project({1,0,0},{0,0,2,.5,-.5});
         if(!a||!b||a.value().x!=1||b.value().x!=2.5||b.value().y!=-.5||project({0,0,0},{0,0,0,0,0}))return 1;

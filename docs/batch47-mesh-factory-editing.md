@@ -1,0 +1,7 @@
+# Batch 47 — parametric editing and LOD inspection
+
+The offline Mesh Factory now has a transactional edit session: shape, dimensions, tessellation and named preview material presets regenerate a validated candidate before replacing the current mesh. The native keyboard-controlled parameter panel exposes I/K size (0.2–2 m), U/J segments (6–32), M material, R reset, L comparison and N selected LOD. Existing camera and wireframe controls remain. The API retains its wider validated dimension range.
+
+LOD chains are regenerated from the original parametric description, at full, half and quarter segment resolution (minimum six). Non-reducing levels are omitted; cube and plane have only one level. This is not arbitrary imported-mesh simplification, and no new collision or topology editing support is claimed. Material controls are five color/name presets, not PBR, texture or UV editing. Mesh metrics report vertices, triangles, bounds and raw vertex/index payload bytes, not total allocation/GPU memory.
+
+Side-by-side comparison shares a camera and material with clipped viewports. Run SDL_VIDEODRIVER=offscreen build/aetherion_mesh_studio --capture-lod torus mesh-factory-lod.ppm for a native wireframe comparison capture. The existing CI artifact glob includes this image. Tests cover transactional rollback, exact torus triangle counts, bounds, material and non-reducing tiers. Native compilation and captures remain unverified until the CI/environment blocker is resolved.

@@ -66,6 +66,51 @@ inline Result<MeshCatalogue> catalogue(Parameters p={}){
     }
     return result;
 }
+// Preview materials are local, named color presets, not a PBR material system.
+struct PreviewMaterial {std::string_view name;std::array<uint8_t,3> rgb;};
+inline constexpr std::array<PreviewMaterial,5> materials{{
+    {"ocean",{75,184,215}},{"leaf",{95,190,115}},{"clay",{220,133,91}},
+    {"steel",{175,186,202}},{"gold",{220,183,76}}
+}};
+struct MeshMetrics {size_t vertices{},triangles{},payload_bytes{};spatial::Aabb bounds;};
+inline Result<MeshMetrics> metrics(const Mesh& mesh){
+    if(!validate(mesh))return Error::invalid_argument;
+    MeshMetrics m{mesh.vertices.size(),mesh.indices.size()/3,mesh.vertices.size()*sizeof(Vertex)+mesh.indices.size()*sizeof(uint32_t),{mesh.vertices.front().position,mesh.vertices.front().position}};
+    for(const auto& v:mesh.vertices){
+        auto p=v.position;auto& b=m.bounds;
+        b.min={std::min(b.min.x,p.x),std::min(b.min.y,p.y),std::min(b.min.z,p.z)};
+        b.max={std::max(b.max.x,p.x),std::max(b.max.y,p.y),std::max(b.max.z,p.z)};
+    }
+    return m;
+}
+struct FactoryLod {Parameters parameters;MaterialMesh part;MeshMetrics info;};
+using FactoryLods=std::vector<FactoryLod>;
+// Regenerate parametric primitives at reduced tessellation. Do not claim general mesh decimation.
+inline Result<FactoryLods> generate_lods(Primitive shape,Parameters p={},size_t material=0){
+    if(material>=materials.size())return Error::invalid_argument;
+    auto first=generate(shape,p);if(!first)return first.error();
+    FactoryLods levels;
+    for(unsigned level=0;level<3;++level){
+        Parameters current=p;current.segments=std::max(6u,p.segments/(1u<<level));
+        auto part=level==0?first:generate(shape,current);if(!part)return part.error();
+        part=MaterialMesh{std::string(materials[material].name),part.value().mesh,part.value().uv};
+        auto info=metrics(part.value().mesh);if(!info)return info.error();
+        // Keep only genuinely cheaper levels; planar and box primitives need no lower tier.
+        if(!levels.empty()&&info.value().triangles>=levels.back().info.triangles)break;
+        levels.push_back({current,part.value(),info.value()});
+    }
+    return levels;
+}
+class EditSession {
+    Primitive shape_{Primitive::box};Parameters parameters_{};size_t material_{};FactoryLods levels_;
+public:
+    Status update(Primitive shape,Parameters parameters,size_t material){
+        auto next=generate_lods(shape,parameters,material);if(!next)return next.error();
+        shape_=shape;parameters_=parameters;material_=material;levels_=next.value();return ok();
+    }
+    Primitive shape()const{return shape_;} Parameters parameters()const{return parameters_;}
+    size_t material()const{return material_;} const FactoryLods& levels()const{return levels_;}
+};
 struct PreviewCamera {double yaw{.65},pitch{.45},zoom{1},pan_x{},pan_y{};};
 struct Projected {double x{},y{},depth{};};
 inline Result<Projected> project(Vec3d v,PreviewCamera c){
