@@ -1,5 +1,5 @@
 #pragma once
-#include "engine/assets/building_factory.hpp"
+#include "engine/assets/transport_factory.hpp"
 #include <sstream>
 namespace aetherion::assets::factory {
 // A local, bounded package. Imported provenance is descriptive, not a license grant.
@@ -7,7 +7,7 @@ inline bool asset_token(std::string_view s){
     return !s.empty()&&s.size()<=64&&std::all_of(s.begin(),s.end(),[](char c){return (c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_';});
 }
 struct Recipe {Primitive shape;Parameters parameters;size_t material{};};
-struct AssetPackage {std::string name;std::optional<Recipe> recipe;std::vector<MaterialMesh> parts;std::optional<VegetationRecipe> vegetation{};std::optional<BuildingRecipe> building{};};
+struct AssetPackage {std::string name;std::optional<Recipe> recipe;std::vector<MaterialMesh> parts;std::optional<VegetationRecipe> vegetation{};std::optional<BuildingRecipe> building{};std::optional<TransportRecipe> transport_asset_recipe{};};
 inline Result<AssetPackage> generated_asset(std::string name,Recipe recipe){
     if(!asset_token(name))return Error::invalid_argument;
     auto levels=generate_lods(recipe.shape,recipe.parameters,recipe.material);if(!levels)return levels.error();
@@ -22,6 +22,11 @@ inline Result<AssetPackage> building_asset(std::string name,BuildingRecipe recip
     if(!asset_token(name))return Error::invalid_argument;
     auto mesh=generate_building(recipe);if(!mesh)return mesh.error();
     return AssetPackage{std::move(name),std::nullopt,mesh.value().parts,std::nullopt,recipe};
+}
+inline Result<AssetPackage> transport_asset(std::string name,TransportRecipe recipe){
+    if(!asset_token(name))return Error::invalid_argument;
+    auto mesh=generate_transport(recipe);if(!mesh)return mesh.error();
+    return AssetPackage{std::move(name),std::nullopt,mesh.value().parts,std::nullopt,std::nullopt,recipe};
 }
 // Export the strict supported OBJ subset, preserving per-corner UVs and material groups.
 inline Result<std::string> export_asset_obj(const std::vector<MaterialMesh>& parts){
@@ -72,7 +77,7 @@ inline Result<AssetPackage> imported_asset(std::string name,std::istream& source
 inline Status save_asset(std::ostream& out,const AssetPackage& asset){
     if(!asset_token(asset.name))return Error::invalid_argument;
     std::ostringstream data;data.imbue(std::locale::classic());data<<std::setprecision(17);
-    if(static_cast<unsigned>(asset.recipe.has_value())+static_cast<unsigned>(asset.vegetation.has_value())+static_cast<unsigned>(asset.building.has_value())>1)return Error::invalid_argument;
+    if(static_cast<unsigned>(asset.recipe.has_value())+static_cast<unsigned>(asset.vegetation.has_value())+static_cast<unsigned>(asset.building.has_value())+static_cast<unsigned>(asset.transport_asset_recipe.has_value())>1)return Error::invalid_argument;
     if(asset.recipe){
         const auto& r=*asset.recipe;
         auto canonical=generated_asset(asset.name,r);if(!canonical)return canonical.error();
@@ -90,6 +95,11 @@ inline Status save_asset(std::ostream& out,const AssetPackage& asset){
         auto expected=export_asset_obj(canonical.value().parts),actual=export_asset_obj(asset.parts);
         if(!expected||!actual||expected.value()!=actual.value())return Error::invalid_argument;
         data<<"AEAS 1 "<<asset.name<<" building "<<r.width<<' '<<r.depth<<' '<<r.floors<<' '<<roof_names[static_cast<size_t>(r.roof)]<<' '<<r.seed<<'\n';
+    }else if(asset.transport_asset_recipe){
+        const auto& r=*asset.transport_asset_recipe;auto canonical=transport_asset(asset.name,r);if(!canonical)return canonical.error();
+        auto expected=export_asset_obj(canonical.value().parts),actual=export_asset_obj(asset.parts);
+        if(!expected||!actual||expected.value()!=actual.value())return Error::invalid_argument;
+        data<<"AEAS 1 "<<asset.name<<" transport "<<transport_names[static_cast<size_t>(r.kind)]<<' '<<r.length<<' '<<r.width<<' '<<r.height<<'\n';
     }else{
         auto obj=export_asset_obj(asset.parts);if(!obj)return obj.error();
         data<<"AEAS 1 "<<asset.name<<" obj "<<obj.value().size()<<'\n'<<obj.value();
@@ -118,6 +128,12 @@ inline Result<AssetPackage> load_asset(std::istream& in){
         if(!(meta>>r.width>>r.depth>>r.floors>>roof>>r.seed)||meta>>extra||in.peek()!=std::char_traits<char>::eof()||in.bad())return Error::invalid_argument;
         auto style=parse_roof(roof);if(!style)return style.error();r.roof=style.value();
         return building_asset(name,r);
+    }
+    if(kind=="transport"){
+        TransportRecipe r{};std::string type;
+        if(!(meta>>type>>r.length>>r.width>>r.height)||meta>>extra||in.peek()!=std::char_traits<char>::eof()||in.bad())return Error::invalid_argument;
+        auto shape=parse_transport(type);if(!shape)return shape.error();r.kind=shape.value();
+        return transport_asset(name,r);
     }
     if(kind!="obj")return Error::unsupported;
     size_t length{};if(!(meta>>length)||meta>>extra||!length||length>1000000)return Error::invalid_argument;
