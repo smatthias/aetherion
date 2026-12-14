@@ -7,7 +7,8 @@ CLI: build/aetherion_mesh_factory list
 CLI: build/aetherion_mesh_factory torus 2 24 torus.obj
 Studio: build/aetherion_mesh_studio
 Capture: SDL_VIDEODRIVER=offscreen build/aetherion_mesh_studio --capture torus mesh-factory.ppm
+Wireframe: SDL_VIDEODRIVER=offscreen build/aetherion_mesh_studio --capture-wire torus mesh-factory-wire.ppm
 
 Tab cycles primitives; arrows orbit; WASD pans; Q/E zooms; F toggles wireframe. Esc exits. The initial catalogue uses six unit-size primitives. Parameter editing, mouse controls, GPU rendering, persistent asset library, LOD comparison, collision cooking and world placement remain later acceptance work. The native studio is optional and does not change headless dependencies.
 
-CTest covers six primitive geometries, byte-repeatable generation, OBJ round trip, parameter limits, catalogue instantiation and projection math; the optional capture test checks real SDL framebuffer pixels. A failed or unavailable CI run is not a test pass.
+CTest covers six primitive geometries, byte-repeatable generation, OBJ round trip, parameter limits, catalogue instantiation and projection math; the two optional capture tests check mesh-colored pixels in the central SDL framebuffer (excluding UI and grid) and CI retains both PPM files. A failed or unavailable CI run is not a test pass.

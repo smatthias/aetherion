@@ -38,6 +38,7 @@ jobs:
             build-optional/runtime-lod-continuation/*.ppm
             build-optional/simulation-lod-continuation/*.ppm
             build-optional/world-review-continuation/*.ppm
+            build-optional/mesh-factory*.ppm
           if-no-files-found: error
   upstream-linux:
     runs-on: ubuntu-latest

@@ -84,7 +84,9 @@ struct View {
     void capture(const char* path){
         std::vector<B> pixels(800u*540u*3u);
         if(s.read(r,nullptr,0x17101803u,pixels.data(),800*3))throw std::runtime_error("SDL framebuffer read");
-        size_t colored=0;for(size_t i=0;i<pixels.size();i+=3)if(pixels[i+1]>pixels[i]+25&&pixels[i+2]>pixels[i]+35)++colored;
+        size_t colored=0;
+        // Count only the central viewport and mesh hues, not the catalogue, labels or grid.
+        for(size_t y=100;y<440;++y)for(size_t x=280;x<650;++x){const size_t i=(y*800+x)*3;if(pixels[i+1]>pixels[i]+45&&pixels[i+2]>pixels[i]+55)++colored;}
         if(colored<100)throw std::runtime_error("mesh preview contains insufficient colored pixels");
         std::ofstream out(path,std::ios::binary);out<<"P6\n800 540\n255\n";out.write(reinterpret_cast<const char*>(pixels.data()),static_cast<std::streamsize>(pixels.size()));out.close();if(!out)throw std::runtime_error("capture write");
         std::cout<<"preview_pixels="<<colored<<" framebuffer=800x540\n";
@@ -93,13 +95,14 @@ struct View {
 }
 int main(int argc,char** argv){
     try{
-        bool capture=argc==4&&std::string_view(argv[1])=="--capture";
-        if(!capture&&argc!=1){std::cerr<<"usage: aetherion_mesh_studio [--capture shape output.ppm]\n";return 2;}
+        bool wire_capture=argc==4&&std::string_view(argv[1])=="--capture-wire";
+        bool capture=wire_capture||(argc==4&&std::string_view(argv[1])=="--capture");
+        if(!capture&&argc!=1){std::cerr<<"usage: aetherion_mesh_studio [--capture|--capture-wire shape output.ppm]\n";return 2;}
         size_t selected=0;if(capture){auto p=parse(argv[2]);if(!p)return 2;selected=static_cast<size_t>(p.value());}
         auto catalogue_result=catalogue();if(!catalogue_result)return 1;const auto& assets_db=catalogue_result.value();
         auto select=[&](){auto p=assets_db.instantiate({std::string(names[selected]),{},0,1},{});if(!p)throw std::runtime_error("catalogue asset");return p.value().front().mesh;};
         auto mesh=select();View view;view.open(capture);PreviewCamera camera;bool wire=false;
-        if(capture){view.draw(mesh,camera,selected,false);view.capture(argv[3]);return 0;}
+        if(capture){view.draw(mesh,camera,selected,wire_capture);view.capture(argv[3]);return 0;}
         bool running=true,last_tab=false,last_f=false;
         while(running){
             alignas(8) std::array<unsigned char,64> event{};
