@@ -78,3 +78,30 @@ Batch 25: opt-in graphical free-world mode with two persistent kinematic vehicle
 Batch 26: reference rigid character root/limb articulation driven by actual NPC displacement and simulation ticks; independently rolling/steered vehicle wheel meshes and terrain-sampled visual pitch/bank; persistent AEFVv002 wheel state and backwards decoding of v001; editable collision-enabled vegetation with AECWv009 tree layout, v008 decoding, transactional placement/removal and route/fleet validation; pedestrian swept-footprint waiting for vehicles. Batch 25 CI run 48893005932 passed all six jobs. Combined local GCC Debug 159/159, targeted Clang ASan/UBSan 3/3. Graphical 120/240 separate-process continuation compares both checkpoint and framebuffer bytes; scripted tree 401 removal/replant at (69,49) survives restoration. Estimates M10 93%, M11 77%, M12 84%, M16 69%, M17 94%, M18 61%; weighted core estimate 77.03% (previous 76.60%). See docs/articulation-vegetation.md. Real skinned characters, facial animation, production vehicle dynamics, generalized world-object editing and LOD remain outstanding; no upstream code copied or modified.
 
 Batch 27: parent-before-child X-axis rigid joint hierarchy in the graphical reference rig, independently tested bounded clip interpolation/looping and pose blending, engine-side movable-sphere world with pickup/carry/drop, mass-dependent impulses, terrain contact, conservative swept static collision and independent AEOBv001 snapshots; graphical deterministic wind-driven canopy sway and reference rain-dependent horizontal damping. Batch 26 CI run 48894661849 passed all six jobs. Local GCC Debug optional GL/NetCDF/HTTP/eSpeak/PocketSphinx 162/162; new native tests Clang ASan/UBSan 3/3. Existing fleet checkpoint and framebuffer continuation passes. Estimates M10 94%, M11 79%, M13 82%, M16 70%, M17 95%; weighted core estimate 77.32% (previous 77.03%). See docs/joint-object-weather.md. General skeletal skinning, graphical clip state machine, speech-driven jaw animation, graphical movable objects and integrated object persistence remain pending. Distant LOD remains deferred.
+
+## Roadmap extension — M21 Mesh Factory & Asset Authoring Studio
+
+Decision (2026-12-14): add a dedicated visual mesh factory, independently launchable and ultimately accessible from the world viewer. Preserve M01–M20 and their original 100% weight denominator. M21 is tracked separately at 0% visual application acceptance at introduction; its eventual weighting in an expanded product roadmap is not yet assigned. Existing mesh processing infrastructure is reusable, not evidence that the visual application exists. The previously reported core estimate of 84.19% is carried forward, not reverified; Batch 44 and 45 candidate commits remain unmerged because CI verification is blocked.
+
+| ID | Deliverable | M21 weight | Initial progress |
+| --- | --- | ---: | ---: |
+| M21.01 | Native application shell, independent launch and asset catalogue | 10% | 0% |
+| M21.02 | Interactive 3D viewport, orbit/pan/zoom, grid and wireframe | 12% | 0% |
+| M21.03 | Procedural primitives and parametric mesh generation | 13% | 0% |
+| M21.04 | Object/vertex/edge/face selection and basic editing tools | 10% | 0% |
+| M21.05 | Materials, normals, UVs and texture inspection | 8% | 0% |
+| M21.06 | LOD generation, authored-chain import and visual comparison | 14% | 0% |
+| M21.07 | Geometry validation, collision proxies and resource metrics | 8% | 0% |
+| M21.08 | Asset persistence, versioned metadata, OBJ import/export and Terratec adapter integration | 10% | 0% |
+| M21.09 | World-viewer access, asset placement and world persistence | 10% | 0% |
+| M21.10 | Functional and native visual tests, performance checks and documentation | 5% | 0% |
+
+Reuse the existing indexed mesh, material, OBJ, mesh LOD chain, entity LOD, terrain mesh, mesh buffer, and renderer infrastructure rather than creating duplicate representations. Keep the studio modular and optional; the headless engine must not acquire a UI dependency. Treat imported/generated visual meshes and authoritative simulation/collision state as separate representations. Apply explicit asset validation, provenance, resource budgets and stable identity before publishing assets. Do not claim native console support from a desktop studio.
+
+Initial development sequence (candidate scope, not implementation claims):
+
+- Batch 46: native shell/catalogue; interactive preview camera and wireframe; initial primitive generation and tests.
+- Batch 47: parameter inspector and editing; material/geometry metrics; multi-level LOD preview and comparison.
+- Batch 48: versioned asset save/load and OBJ round trip; world-viewer launch and placement; native captures and end-to-end regression verification.
+
+Remaining M21 acceptance work continues in later batches as necessary. Existing deferred vegetation clustering, predictive terrain prefetching and streaming priorities remain on the M07/M19 backlog, not canceled. A graphical milestone is not accepted without actual engine-generated captures and applicable tests.
