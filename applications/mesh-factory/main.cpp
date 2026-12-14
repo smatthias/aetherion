@@ -13,6 +13,12 @@ int main(int argc,char** argv){
     using namespace assets::factory;
     const std::string_view command=argc>1?argv[1]:"";
     if(argc==2&&command=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
+    if(argc==8&&command=="object"){
+        auto kind=parse_object(argv[3]);ObjectRecipe recipe{};
+        if(!kind||!number(argv[4],recipe.width)||!number(argv[5],recipe.depth)||!number(argv[6],recipe.height))return 2;
+        recipe.kind=kind.value();auto asset=object_asset(argv[2],recipe);if(!asset)return 2;
+        return save(argv[7],asset.value())?0:1;
+    }
     if(argc==8&&command=="transport"){
         auto kind=parse_transport(argv[3]);TransportRecipe recipe{};
         if(!kind||!number(argv[4],recipe.length)||!number(argv[5],recipe.width)||!number(argv[6],recipe.height))return 2;
@@ -55,13 +61,14 @@ int main(int argc,char** argv){
         auto asset=load_asset(in);if(!asset)return 2;
         if(command=="inspect"){
             size_t vertices=0,triangles=0;for(const auto& p:asset.value().parts){vertices+=p.mesh.vertices.size();triangles+=p.mesh.indices.size()/3;}
-            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":asset.value().vegetation?"vegetation":asset.value().building?"building":asset.value().transport_asset_recipe?"transport":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
+            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":asset.value().vegetation?"vegetation":asset.value().building?"building":asset.value().transport_asset_recipe?"transport":asset.value().object_recipe?"object":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
         }
         auto obj=export_asset_obj(asset.value().parts);if(!obj)return 2;
         std::ofstream out(argv[3],std::ios::binary);out<<obj.value();out.close();return out?0:1;
     }
     if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n"
         <<"  pack <name> <primitive> <size-m> <segments> <material-index> <output.aeasset>\n"
+        <<"  object <name> <table|chair|bed|cabinet|bench|fence|streetlight|bin> <width-m> <depth-m> <height-m> <output.aeasset>\n"
         <<"  transport <name> <sedan|suv|truck|road|junction|bridge> <length-m> <width-m> <height-m> <output.aeasset>\n"
         <<"  building <name> <width-m> <depth-m> <floors> <flat|gable> <seed> <output.aeasset>\n"
         <<"  vegetation <name> <deciduous|conifer|shrub> <height-m> <seed> <output.aeasset>\n"
