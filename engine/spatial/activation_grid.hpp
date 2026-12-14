@@ -17,16 +17,29 @@ public:
         for(auto& [cell_id,items]:next.cells_){(void)cell_id;std::sort(items.begin(),items.end(),[](auto a,auto b){return a.id<b.id;});}
         *this=std::move(next);return ok();
     }
-    Result<std::vector<ActivationPoint>> near(Vec3d point,double radius)const{
-        if(!finite(point)||!coordinate(point.x)||!coordinate(point.y)||!std::isfinite(radius)||radius<0||radius>1e6)return Error::invalid_argument;
+    Result<std::vector<ActivationPoint>> near(Vec3d point,double radius,size_t limit=100000)const{
+        if(!finite(point)||!coordinate(point.x)||!coordinate(point.y)||!std::isfinite(radius)||radius<0||radius>1e6||limit>100000)return Error::invalid_argument;
         auto lo=key(point-Vec3d{radius,radius,0}),hi=key(point+Vec3d{radius,radius,0});
         if(hi.first-lo.first>512||hi.second-lo.second>512)return Error::exhausted;
-        std::vector<ActivationPoint> found;
+        struct Ranked {ActivationPoint point;double distance;};
+        auto closer=[](const Ranked& a,const Ranked& b){return a.distance!=b.distance?a.distance<b.distance:a.point.id<b.point.id;};
+        std::vector<Ranked> heap;
+        if(!limit)return std::vector<ActivationPoint>{};
+        // Retain only the closest requested records; the worst retained record is at the root.
         for(auto it=cells_.lower_bound({lo.first,std::numeric_limits<int64_t>::min()});it!=cells_.end()&&it->first.first<=hi.first;++it){
             if(it->first.second<lo.second||it->first.second>hi.second)continue;
-            for(const auto& p:it->second)if(std::hypot(p.position.x-point.x,p.position.y-point.y)<=radius)found.push_back(p);
+            for(const auto& p:it->second){
+                const double distance=std::hypot(p.position.x-point.x,p.position.y-point.y);
+                if(distance>radius)continue;
+                Ranked candidate{p,distance};
+                if(heap.size()<limit){heap.push_back(candidate);std::push_heap(heap.begin(),heap.end(),closer);}
+                else if(closer(candidate,heap.front())){std::pop_heap(heap.begin(),heap.end(),closer);heap.back()=candidate;std::push_heap(heap.begin(),heap.end(),closer);}
+            }
         }
-        std::sort(found.begin(),found.end(),[&](auto a,auto b){auto d=[&](auto p){return std::hypot(p.position.x-point.x,p.position.y-point.y);};auto x=d(a),y=d(b);return x!=y?x<y:a.id<b.id;});return found;
+        std::sort_heap(heap.begin(),heap.end(),closer);
+        std::vector<ActivationPoint> found;found.reserve(heap.size());
+        for(const auto& ranked:heap)found.push_back(ranked.point);
+        return found;
     }
     size_t cells()const{return cells_.size();}
 };

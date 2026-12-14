@@ -10,6 +10,16 @@ int grid_case(){
     std::set<EntityId> expected,actual;for(const auto& p:points)if(std::hypot(p.position.x+12,p.position.y-7)<=13)expected.insert(p.id);
     for(const auto& p:near.value())actual.insert(p.id);
     if(expected!=actual||near.value().empty()||near.value().front().position.x!=-12||near.value().front().position.y!=7)return 1;
+    // Bounded queries must equal the corresponding prefix of the full deterministic query.
+    for(size_t limit:{size_t{0},size_t{1},size_t{7},size_t{128},size_t{1000}}){
+        auto bounded=grid.near({-12,7,0},13,limit);
+        if(!bounded||bounded.value().size()!=std::min(limit,near.value().size()))return 1;
+        for(size_t i=0;i<bounded.value().size();++i)if(bounded.value()[i].id!=near.value()[i].id)return 1;
+    }
+    spatial::ActivationGrid ties;
+    if(!ties.rebuild({{{3},{1,0,0}},{{2},{-1,0,0}},{{1},{0,1,0}}}))return 1;
+    auto first=ties.near({0,0,0},1,2);
+    if(!first||first.value().size()!=2||first.value()[0].id.value!=1||first.value()[1].id.value!=2||ties.near({0,0,0},1,100001))return 1;
     points.push_back(points.front());if(grid.rebuild(points,8)||!grid.near({-12,7,0},13)||grid.near({0,0,0},-1))return 1;
     std::cout<<"grid_records=10000 grid_cells="<<grid.cells()<<" near_count="<<actual.size()<<" brute_force_equal=1 transactional_rebuild=1\n";return 0;
 }
@@ -18,6 +28,10 @@ int population_case(){
     std::vector<cognition::PopulationCohort> groups{{{3000},{30,30,0},600,72017,121},{{3001},{80,80,0},400,48000,121}};
     auto a=cognition::project_population(groups,121,{30,30,0},source,20,16,16);auto far=cognition::project_population(groups,121,{0,0,0},source,5,16,16);auto b=cognition::project_population(groups,121,{30,30,0},source,20,16,16);
     if(!a||!far||!b||a.value().population!=1000||a.value().active.size()!=16||!far.value().active.empty()||b.value().active.size()!=16||a.value().active_work>a.value().aggregate_work)return 1;
+    auto capped=cognition::project_population(groups,121,{50,50,0},source,100,1,16);
+    auto empty=cognition::project_population(groups,121,{50,50,0},source,100,0,16);
+    if(!capped||capped.value().active.size()!=1||capped.value().active.front().cohort.value!=3000||!empty||!empty.value().active.empty()||empty.value().population!=1000||empty.value().aggregate_work!=120017)return 1;
+    if(cognition::project_population(groups,1000000001ULL,{50,50,0},source,100))return 1;
     std::set<EntityId> ids;uint64_t sum=0;
     for(const auto& c:groups)for(uint64_t i=0;i<c.population;++i){auto member=cognition::cohort_member(c,i,source);if(!member||!ids.insert(member.value().id).second)return 1;sum+=member.value().work;}
     for(size_t i=0;i<a.value().active.size();++i){auto x=a.value().active[i],y=b.value().active[i];if(x.id!=y.id||x.slot!=y.slot||x.work!=y.work||(x.position-y.position).length()!=0)return 1;}

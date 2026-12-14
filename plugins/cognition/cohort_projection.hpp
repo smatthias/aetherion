@@ -19,10 +19,10 @@ inline Result<CohortMember> cohort_member(const PopulationCohort& c,uint64_t slo
 }
 struct PopulationProjection {std::vector<CohortMember> active;uint64_t population{},aggregate_work{},active_work{};size_t active_cohorts{},grid_cells{};};
 inline Result<PopulationProjection> project_population(const std::vector<PopulationCohort>& cohorts,uint64_t tick,Vec3d observer,const worldsource::IWorldSource& terrain,double radius=60,size_t cap=32,size_t per_cohort=16){
-    if(cohorts.size()>64||!spatial::finite(observer)||!std::isfinite(radius)||radius<0||radius>256||cap>1024||!per_cohort||per_cohort>1024)return Error::invalid_argument;
+    if(tick>1000000000||cohorts.size()>64||!spatial::finite(observer)||!std::isfinite(radius)||radius<0||radius>256||cap>1024||!per_cohort||per_cohort>1024)return Error::invalid_argument;
     PopulationProjection out;std::vector<spatial::ActivationPoint> points;std::map<EntityId,const PopulationCohort*> groups;
     for(const auto& c:cohorts){if(!valid_cohort(c,tick)||c.id.value>1000000||!groups.emplace(c.id,&c).second)return Error::invalid_argument;points.push_back({c.id,c.location});out.population+=c.population;out.aggregate_work+=c.work;}
-    spatial::ActivationGrid grid;if(!grid.rebuild(points))return Error::invalid_argument;out.grid_cells=grid.cells();auto selected=grid.near(observer,radius);if(!selected)return selected.error();
+    spatial::ActivationGrid grid;if(!grid.rebuild(points))return Error::invalid_argument;out.grid_cells=grid.cells();auto selected=grid.near(observer,radius,cap);if(!selected)return selected.error();
     for(const auto& p:selected.value()){const auto& c=*groups.at(p.id);size_t n=std::min({cap-out.active.size(),per_cohort,static_cast<size_t>(c.population)});if(!n)break;++out.active_cohorts;
         for(size_t i=0;i<n;++i){auto member=cohort_member(c,i,terrain);if(!member)return member.error();out.active_work+=member.value().work;out.active.push_back(member.value());}}
     return out;
