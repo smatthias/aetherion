@@ -48,11 +48,11 @@ inline Result<std::vector<ObjectComponent>> object_components(ObjectRecipe r){
         break;
     case ObjectKind::cabinet:
         add(wood,{0,.035*d,.50*h},{w,.93*d,h});
-        for(double x:{-.25,.25})add(wood,{x*w,-.47*d,.50*h},{.48*w,.06*d,.94*h},1);
-        for(double x:{-.08,.08})add(metal,{x*w,-.485*d,.55*h},{.035*w,.03*d,.12*h},0);
+        for(double x:{-.25,.25})add(wood,{x*w,-.44*d,.50*h},{.48*w,.04*d,.94*h},1);
+        for(double x:{-.08,.08})add(metal,{x*w,-.48*d,.55*h},{.035*w,.04*d,.12*h},0);
         break;
     case ObjectKind::fence:
-        for(double x:{-.45,.45})add(wood,{x*w,0,.50*h},{.10*w,d,h});
+        for(double x:{-.45,.45})add(wood,{x*w,0,.50*h},{.08*w,.80*d,h});
         for(double z:{.35,.72})add(wood,{0,0,z*h},{.90*w,.45*d,.09*h});
         for(double x:{-.27,0.,.27})add(wood,{x*w,0,.49*h},{.07*w,.50*d,.86*h},1);
         for(double x:{-.45,.45})add(wood,{x*w,0,.96*h},{.10*w,d,.08*h},0);
@@ -63,7 +63,7 @@ inline Result<std::vector<ObjectComponent>> object_components(ObjectRecipe r){
         add(metal,{.20*w,0,.86*h},{.48*w,.20*d,.06*h});
         add("lamp",{.36*w,0,.92*h},{.28*w,.62*d,.16*h});
         add(metal,{0,0,.10*h},{.22*w,.35*d,.12*h},1,Primitive::cylinder);
-        add(metal,{.36*w,0,.98*h},{.28*w,.62*d,.04*h},0);
+        add(metal,{.36*w,0,.98*h},{.28*w,.76*d,.04*h},0);
         break;
     case ObjectKind::bin:
         add(metal,{0,0,.42*h},{.88*w,.88*d,.84*h},2,Primitive::cylinder);
