@@ -13,6 +13,20 @@ int main(int argc,char** argv){
     using namespace assets::factory;
     const std::string_view command=argc>1?argv[1]:"";
     if(argc==2&&command=="list"){for(auto name:names)std::cout<<name<<'\n';return 0;}
+    if(argc==7&&command=="vegetation"){
+        auto kind=parse_vegetation(argv[3]);VegetationRecipe recipe{};
+        if(!kind||!number(argv[4],recipe.height)||!number(argv[5],recipe.seed))return 2;
+        recipe.kind=kind.value();auto asset=vegetation_asset(argv[2],recipe);if(!asset)return 2;
+        return save(argv[6],asset.value())?0:1;
+    }
+    if(argc==6&&command=="forest"){
+        uint64_t seed{};size_t count{};double spacing{};
+        if(!number(argv[2],seed)||!number(argv[3],count)||!number(argv[4],spacing))return 2;
+        auto forest=forest_layout(seed,count,spacing);if(!forest)return 2;
+        std::ofstream out(argv[5]);out.imbue(std::locale::classic());out<<std::setprecision(17)<<"AEFOREST 1\n";
+        for(const auto& row:forest.value())out<<row.id<<' '<<vegetation_names[static_cast<size_t>(row.recipe.kind)]<<' '<<row.recipe.height<<' '<<row.recipe.seed<<' '<<row.position.x<<' '<<row.position.y<<' '<<row.yaw<<'\n';
+        out.close();return out?0:1;
+    }
     if(argc==8&&command=="pack"){
         auto shape=parse(argv[3]);Parameters p;size_t material{};
         if(!shape||!number(argv[4],p.size)||!number(argv[5],p.segments)||!number(argv[6],material))return 2;
@@ -29,13 +43,15 @@ int main(int argc,char** argv){
         auto asset=load_asset(in);if(!asset)return 2;
         if(command=="inspect"){
             size_t vertices=0,triangles=0;for(const auto& p:asset.value().parts){vertices+=p.mesh.vertices.size();triangles+=p.mesh.indices.size()/3;}
-            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
+            std::cout<<"name="<<asset.value().name<<" source="<<(asset.value().recipe?"recipe":asset.value().vegetation?"vegetation":"obj")<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
         }
         auto obj=export_asset_obj(asset.value().parts);if(!obj)return 2;
         std::ofstream out(argv[3],std::ios::binary);out<<obj.value();out.close();return out?0:1;
     }
     if(argc!=5){std::cerr<<"usage: aetherion_mesh_factory list | <primitive> <size-m> <segments> <output.obj>\n"
         <<"  pack <name> <primitive> <size-m> <segments> <material-index> <output.aeasset>\n"
+        <<"  vegetation <name> <deciduous|conifer|shrub> <height-m> <seed> <output.aeasset>\n"
+        <<"  forest <seed> <count> <spacing-m> <output.aeforest>\n"
         <<"  import <name> <input.obj> <output.aeasset> | inspect <input.aeasset> | export <input.aeasset> <output.obj>\n";return 2;}
     auto shape=parse(command);Parameters p;
     if(!shape||!number(argv[2],p.size)||!number(argv[3],p.segments))return 2;
