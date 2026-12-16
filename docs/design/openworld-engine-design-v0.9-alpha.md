@@ -15,7 +15,7 @@ Design document | v0.9 Alpha
 Date: 10 December 2026
 Status: Architecture baseline; implementation not started in the new repository
 Classification: Independent long-term project; not an RCS v2 submission
-Proposed core license: MIT, subject to reuse and dependency review
+Current core license: [MIT](../../LICENSE). Review each external dependency separately before reuse.
 
 Vision
 Create a native C++ simulation and game engine in which the programmer defines the world, its physical laws, its
@@ -1360,8 +1360,9 @@ OPENWORLD / ENGINE DESIGN / v0.9 ALPHA
 30 / Portable intellectual work and dynamic
 assignments
 v0.6 Alpha extends the Reality Bridge: original intellectual outputs should remain portable, including after
-subscription cancellation. This is a product policy, not a legal determination of ownership. Game assets, third-party
-material, AI output and joint creations may carry separate rights and restrictions.
+subscription cancellation. This proposed in-game export policy does not determine ownership or change the repository license.
+When a player requests an export, the game should check the permissions for each asset, including content
+from other creators, AI-generated work and joint creations. Export only items the player has permission to share.
 Artifact contract                                         Required behavior
 Identity and provenance                                   Stable IDs, versions, creator and contributor records, sources, AI
                                                           involvement, licence declarations and content hashes.
