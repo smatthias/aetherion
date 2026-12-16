@@ -1,6 +1,6 @@
 # Aetherion — OpenWorld Scenario Engine
 
-Independent native C++20 engine. The [v0.9 Alpha baseline](docs/design/openworld-engine-design-v0.9-alpha.md) governs development. This repository is not an RCS submission. No database, model runtime, graphics stack or third-party library is required by the foundation.
+Independent native C++20 engine. The [v0.9 Alpha baseline](docs/design/openworld-engine-design-v0.9-alpha.md) governs development. Aetherion is publicly available under the [MIT License](LICENSE). See [licensing and attribution](docs/licensing.md) for details. No database, model runtime, graphics stack or third-party library is required by the foundation.
 
 ## Build and test
 
@@ -66,7 +66,7 @@ build/debug/aetherion_scientific 42001 > sweep.csv
 
 The editor emits a validated canonical fixture manifest to stdout; the scientific runner emits six synthetic closed-cell water-balance cases. New speech contracts support ordered text cues and interruption; reference checkpoints store explicit positions and NPC state with a corruption checksum and validated restore. Real speech, arbitrary ECS/plugin snapshots, upstream adapter transport and a graphical editor remain unimplemented. See [persistence and authoring contracts](docs/persistence-authoring-foundation.md).
 
-### Batch 07: spatial acceleration, private SDK package and integrated demo
+### Batch 07: spatial acceleration, development SDK package and integrated demo
 
 ```sh
 ./build/debug/aetherion_benchmark
@@ -77,7 +77,7 @@ cmake --build out/consumer
 ctest --test-dir out/consumer --output-on-failure
 ```
 
-The install exports `Aetherion::core` and `Aetherion::platform`, the C plugin ABI, native headers, default CLI binaries and fixture scenarios. This is a private development SDK, not a public release or a declaration of final licensing. Optional HTTP transport is intentionally excluded from the installed default SDK. The static BVH accelerates AABB overlap queries; moving objects and ray/nearest acceleration remain pending. The integrated demo uses the Null RHI and recorded dialogue, not live inference or GPU rendering. See `docs/sdk-consolidation.md` for measured results and acceptance gaps.
+The install exports `Aetherion::core` and `Aetherion::platform`, the C plugin ABI, native headers, default CLI binaries and fixture scenarios. The SDK is intended for development and its API may change. Optional HTTP transport is intentionally excluded from the installed default SDK. The static BVH accelerates AABB overlap queries; moving objects and ray/nearest acceleration remain pending. The integrated demo uses the Null RHI and recorded dialogue, not live inference or GPU rendering. See `docs/sdk-consolidation.md` for measured results and acceptance gaps.
 
 ### Batch 08 — integration acceptance
 
